@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#141c20">
+<title>Rettigheim 3D – Die letzte Nacht · V0.001</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+<canvas id="world" tabindex="0" aria-label="Dreidimensionale Rettigheim-Karte"></canvas>
+<div id="fieldLabels" aria-label="Spielfelder"></div>
+<header class="hud-top">
+  <div class="brand"><div class="brandmark"><span>R</span></div><div><h1>RETTIGHEIM<span>3D</span></h1><p>DIE LETZTE NACHT <span class="dot"></span> V0.001</p></div></div>
+  <div class="top-tools">
+    <button id="timeButton" class="time-chip" aria-label="Tageszeit wechseln"><span id="timeIcon" class="timeicon">☀</span><span><b id="timeLabel">14:00</b><small id="timeName">Tag</small></span><i>⌄</i></button>
+    <div class="metric" aria-label="Bildrate"><span class="fps-dot"></span><b id="fps">–</b><small>FPS</small></div>
+    <button class="icon-btn settings-toggle" id="settingsBtn" aria-label="Einstellungen" title="Einstellungen">⚙</button>
+  </div>
+</header>
+<div id="mapTag" class="map-tag"><span class="pulse"></span><span id="mapText">KIRCHENVIERTEL</span><span class="tag-divider"></span><span>14 FELDER</span></div>
+<div class="side-legend"><span><i class="legend-dot player"></i>Spieler</span><span><i class="legend-dot npc"></i>NPC</span><span><i class="legend-dot zombie"></i>Zombie</span></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div class="hud-bottom">
+  <section class="player-panel" aria-label="Spieler und Bewegung">
+    <div class="pawn-icon"><span>♟</span></div><div class="player-details"><small>ÜBERLEBENDER</small><b id="playerPlace">Feld 000</b><span id="moveStatus">3 Schritte · Ziel antippen</span></div>
+    <button id="rollBtn" class="roll-btn" aria-label="W6 würfeln"><span class="dice-icon" aria-hidden="true">⚄</span><div><b>W6</b><small>Würfeln</small></div></button>
+  </section>
+  <nav class="cam-tools" aria-label="Kamerasteuerung">
+    <button class="icon-btn" id="rotLeft" title="Kamera links drehen" aria-label="Kamera links drehen">↶</button>
+    <button class="icon-btn" id="zoomOut" title="Herauszoomen" aria-label="Herauszoomen">−</button>
+    <button class="icon-btn focus-btn" id="focusBtn" title="Zur Figur" aria-label="Zur Figur">⌖</button>
+    <button class="icon-btn" id="zoomIn" title="Hineinzoomen" aria-label="Hineinzoomen">+</button>
+    <button class="icon-btn" id="rotRight" title="Kamera rechts drehen" aria-label="Kamera rechts drehen">↷</button>
+    <button class="icon-btn overview-btn" id="overviewBtn" title="Gesamtansicht" aria-label="Gesamtansicht">▣</button>
+  </nav>
+  <div class="test-tools"><button id="stressBtn" aria-pressed="false" class="test-btn"><span class="test-icon">▥</span><span>Lasttest<small id="stressLabel">Aus</small></span></button><button id="measureBtn" class="test-btn" aria-label="60 Sekunden FPS messen"><span class="test-icon">◷</span><span><b id="measureLabel">60 s</b><small>Messung</small></span></button></div>
+</div>
+<aside id="settings" class="panel" hidden>
+  <div class="panel-header"><h2>Einstellungen</h2><button class="icon-btn" id="closeSettings" aria-label="Schließen">×</button></div>
+  <section><h3>Tageszeit</h3><div class="segment" id="timeOptions"><button data-hour="14">Tag</button><button data-hour="19.5">Dämmerung</button><button data-hour="23">Nacht</button><button data-hour="auto">Auto</button></div></section>
+  <section><h3>Grafikqualität</h3><div class="segment" id="qualityOptions"><button data-quality="low">Sparsam</button><button data-quality="standard">Standard</button><button data-quality="high">Hoch</button></div><p id="resolution">Auflösung: –</p></section>
+  <section class="toggles"><label><input id="patrolToggle" type="checkbox" checked> Figuren animieren / Patrouille</label><label><input id="followToggle" type="checkbox" checked> Kamera folgt Spieler</label><label><input id="labelsToggle" type="checkbox" checked> Feldnummern zeigen</label></section>
+  <section><h3>Bedienung</h3><p>Antippen: Zielfeld · Ziehen: drehen · Zwei Finger: zoomen und verschieben.</p><p>W6 ist nur eine Testbewegung. Keine Kämpfe, Missionen oder Änderungen an der Original-Logik.</p></section>
+  <div class="panel-footer"><button id="resetBtn" class="secondary-btn">Test zurücksetzen</button><button id="aboutBtn" class="secondary-btn">Technik & Quellen</button></div>
+</aside>
+<aside id="results" class="panel" hidden>
+  <div class="panel-header"><h2>Performance-Test</h2><button class="icon-btn" id="closeResults" aria-label="Schließen">×</button></div>
+  <p id="reportMode">Messung abgeschlossen</p>
+  <div class="stat-grid"><div><small>Ø FPS</small><strong id="reportAvg">–</strong></div><div><small>Niedrigste 1-s-FPS</small><strong id="reportLow">–</strong></div><div><small>95 % Framezeit</small><strong id="reportP95">–</strong></div><div><small>Auflösung</small><strong id="reportRes">–</strong></div></div>
+  <p id="reportDetails"></p><button id="copyReport" class="secondary-btn">Messwerte kopieren</button>
+</aside>
+<aside id="about" class="panel" hidden>
+  <div class="panel-header"><h2>Technik & Quellen</h2><button class="icon-btn" id="closeAbout" aria-label="Schließen">×</button></div>
+  <p><b>Rettigheim 3D · V0.001</b><br>Unabhängiger Grafik- und Performancetest, keine vollständige Spielversion.</p>
+  <p>14 Spielfelder, 15 Wegkanten und neun Gebäudegrundrisse aus dem Original V1.066. Gebäudehöhen, Dächer, Figuren und Umgebung sind neue Low-Poly-Testmodelle.</p>
+  <p>Kartengrundlage: © OpenStreetMap-Mitwirkende (wie im Original). Babylon.js 8.0.0, Apache-2.0. Die Engine ist lokal im Projekt enthalten.</p>
+  <p>Lasttest: 589 weitere vereinfachte Gebäude als Instanzen, 12 zusätzliche Testfiguren. Keine vollständige Ortskarte.</p>
+  <p>Keine Netzwerkverbindung und kein Server für die Spielmechanik erforderlich.</p>
+  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Lizenzhinweise</a>
+</aside>
+<div id="loading" class="loading"><div class="load-emblem">R</div><h2>RETTIGHEIM <span>3D</span></h2><p id="loadingText">Kirchenviertel wird aufgebaut …</p><div class="load-line"></div></div>
+<div id="portraitHint" class="portrait-hint"><b>Bitte drehe dein iPhone.</b><span>Die 3D-Karte ist für das Querformat optimiert.</span><button id="portraitDismiss">Trotzdem ansehen</button></div>
+</main>
+<script src="vendor/babylon.js"></script>
+<script src="map-data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
