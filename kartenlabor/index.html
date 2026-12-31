@@ -35,7 +35,7 @@ button,.file{display:inline-flex;align-items:center;justify-content:center;gap:5
 </div>
 <section class="panel" id="info" hidden><h2>Kartendaten</h2><p id="source">Vorhandene Projektkarte; nur der Kirchenausschnitt.</p>
 <p class="muted">Gebäudegrundrisse und Straßen aus OpenStreetMap. Fehlende Höhen und Dächer werden geschätzt. Gelände zunächst eben. LoD2 und DGM werden im nächsten Ausbauschritt integriert.</p>
-<p class="muted">Mit einem Finger drehen, mit zwei Fingern zoomen/verschieben. Falls WebGL fehlt, wird die Karte als vereinfachte 2,5D-Kompatibilitätsansicht berechnet. Bei schwacher Verbindung kannst du eine zuvor gespeicherte Overpass-JSON laden.</p>
+<p class="muted">Mit einem Finger drehen, mit zwei Fingern zoomen/verschieben. Falls WebGL fehlt, wird die Karte als vereinfachte 2,5D-Kompatibilitätsansicht berechnet. Die mitgelieferte OSM-Aufnahme wird beim Start geladen. Bei Bedarf kannst du über „Neuer Abruf“ aktualisieren oder eine eigene Overpass-JSON importieren.</p>
 <div class="actions"><label class="file">JSON importieren<input id="import" type="file" accept=".json,application/json" hidden></label><button id="save" disabled>OSM-JSON speichern</button><button id="low">Sparmodus: aus</button><button id="clear" disabled>Neuer Abruf</button></div>
 <p class="muted"><a href="https://opengeodata.lgl-bw.de/" target="_blank" rel="noopener">LGL Open GeoData (LoD2 &amp; DGM)</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM-Lizenz</a></p></section>
 <div id="attrib">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> · ODbL</div>
@@ -152,9 +152,10 @@ for(const r of d.roads){const raw=r.points.map(pt);ribbon("road-edge",palette.ed
 let bc=0;for(const b of d.buildings){if(makeBuilding(b.points.map(pt),{building:b.sourceIndex===0?"church":"yes"},b.sourceIndex,b.sourceIndex===0?13:7))bc++}
 updateWorld(span,bc,d.roads.length,msg||"Kirchenausschnitt · Projektdaten","Bestehende neun Grundrisse und 17 Straßenabschnitte aus dem Rettigheim-Prototyp V0.001. Keine zusätzlichen erfundenen Häuser; Höhen und Dachformen geschätzt. Lade mit „Ort laden“ den vollständigen OSM-Ausschnitt.");
 }
+async function loadSnapshot(){const response=await fetch("./rettigheim-osm.json.gz");if(!response.ok)throw Error("Kartendatei nicht erreichbar");const bytes=await response.arrayBuffer();let raw;if(new Uint8Array(bytes)[0]===31&&new Uint8Array(bytes)[1]===139){if(typeof DecompressionStream==="undefined")throw Error("Browser unterstützt keine gzip-Dekompression");raw=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()}else raw=new TextDecoder().decode(bytes);return JSON.parse(raw)}
 const query="[out:json][timeout:35];(way[building]("+bounds.join(",")+");way[highway]("+bounds.join(",")+");way[landuse]("+bounds.join(",")+");way[natural]("+bounds.join(",")+");node[natural=tree]("+bounds.join(",")+"););out geom;";
 async function fetchOSM(force){if(loading)return;loading=true;$("load").disabled=true;$("clear").disabled=true;let errors=[];
-try{if(!force){try{const cached=localStorage.getItem(cacheKey);if(cached){showOSM(JSON.parse(cached));return}}catch(e){errors.push(e.message)}}
+try{if(!force){try{const cached=localStorage.getItem(cacheKey);if(cached){showOSM(JSON.parse(cached));return}const data=await loadSnapshot();showOSM(data);return}catch(e){errors.push(e.message)}}
 const urls=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
 for(let i=0;i<urls.length;i++){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
 try{$("status").textContent="Echte Geodaten werden geladen ("+(i+1)+"/"+urls.length+") …";const response=await fetch(urls[i]+"?data="+encodeURIComponent(query),{signal:controller.signal,cache:"no-store"});
@@ -174,6 +175,6 @@ $("save").onclick=()=>{if(!dataset)return;const u=URL.createObjectURL(new Blob([
 window.addEventListener("resize",()=>{engine.resize()});
 engine.setHardwareScalingLevel(Math.max(1,(window.devicePixelRatio||1)/1.25));
 let last=0;engine.runRenderLoop(()=>{scene.render();if(performance.now()-last>700){if(!software)$("fps").textContent=Math.round(engine.getFps());$("needle").style.transform="rotate("+(-camera.alpha*180/Math.PI-90)+"deg)";last=performance.now()}});
-fallback();try{const cached=localStorage.getItem(cacheKey);if(cached)showOSM(JSON.parse(cached));}catch(e){console.warn(e)}
+fallback();(async()=>{try{const cached=localStorage.getItem(cacheKey);if(cached){showOSM(JSON.parse(cached));return}}catch(e){console.warn(e)}loading=true;$("load").disabled=true;$("status").textContent="Gespeicherte Ortskarte wird geladen …";try{showOSM(await loadSnapshot())}catch(e){console.warn("Kartendatei",e);$("status").textContent="Kirchenausschnitt · „Ort laden“ versuchen"}finally{loading=false;$("load").disabled=false}})();
 })();
 </script></body></html>
