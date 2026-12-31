@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Rettigheim 3D – Kartenlabor 02</title>
+<style>
+:root{color-scheme:dark;--panel:rgba(22,31,29,.92);--line:#b3c5aa32;--ink:#f3f1e7;--muted:#a6b0a3;--accent:#d9b47b}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#1a2420;color:var(--ink);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.panel{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 6px 26px #0005;padding:12px;backdrop-filter:blur(8px)}
+h1{font-size:18px;margin:0 0 3px;letter-spacing:.03em}small,.muted{color:var(--muted);font-size:12px}.accent{color:var(--accent)}
+#status{max-width:330px;font-size:12px;margin:7px 0 0;color:#d7e1d4}
+#stats{display:flex;gap:14px;min-width:145px}#stats strong{display:block;font-size:19px;color:var(--accent)}#stats small{white-space:nowrap} 
+.controls{position:absolute;bottom:max(28px,calc(env(safe-area-inset-bottom) + 18px));left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100% - 24px);z-index:2;padding:6px;align-items:center;}
+button,.file{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;background:#313d35;color:var(--ink);border:1px solid #8b9b832c;border-radius:8px;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer;padding:0 12px;touch-action:manipulation}button:active,.file:active{background:#626c54}button:focus-visible,.file:focus-within{outline:2px solid #e6ba73}button:disabled{opacity:.45;cursor:default}.primary{background:#cfaa72;color:#182019;border-color:#e4bd7d}.active{border-color:var(--accent);color:var(--accent)}.icon{font-size:19px;padding:0 10px}
+#attrib{position:absolute;bottom:max(4px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right));font-size:10px;color:#e3e7d8;background:#17201dc9;padding:2px 6px;border-radius:4px}a{color:inherit;text-underline-offset:2px}
+#info{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:91px;max-width:360px;z-index:3;font-size:13px}#info h2{margin:0 0 8px;font-size:16px}#info p{margin:7px 0}#info .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#info[hidden]{display:none}
+#compass{position:absolute;right:max(15px,env(safe-area-inset-right));bottom:100px;border:1px solid #d5e0d54e;background:#17201bad;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;pointer-events:none}#needle{color:#d9b47b;font-size:25px;line-height:1;text-align:center}#needle span{display:block;font-size:10px}
+#fatal{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:#18251f;padding:30px;z-index:4}#fatal[hidden]{display:none}
+@media(max-height:440px){.panel{padding:9px}h1{font-size:16px}#status{max-width:300px}#info{bottom:79px;max-height:calc(100% - 125px);overflow:auto}#compass{bottom:82px}#stats{gap:10px}.controls{gap:3px;padding:4px}}
+@media(max-width:600px) and (orientation:portrait){.top{gap:5px}#stats{gap:7px;min-width:auto}#stats strong{font-size:16px}#status{max-width:210px}.controls{flex-wrap:wrap;justify-content:center;width:max-content}button{padding:0 8px}#info{bottom:130px;max-width:calc(100% - 24px)}#compass{bottom:135px}}
+</style></head>
+<body>
+<canvas id="world" aria-label="Interaktive dreidimensionale Karte von Rettigheim"></canvas>
+<header class="top">
+<div class="panel"><h1>RETTIGHEIM <span class="accent">3D</span></h1><small>Kartenlabor · 02</small><p id="status" role="status">3D-Welt wird aufgebaut …</p></div>
+<div class="panel" id="stats"><div><strong id="bCount">0</strong><small>Gebäude</small></div><div><strong id="rCount">0</strong><small>Wege</small></div><div><strong id="fps">–</strong><small>FPS</small></div></div>
+</header>
+<div id="compass" aria-hidden="true"><div id="needle">▲<span>N</span></div></div>
+<div class="panel controls">
+<button id="iso" class="active" aria-label="Isometrische Ansicht">3D</button><button id="top">Karte</button>
+<button id="plus" class="icon" aria-label="Heranzoomen">+</button><button id="minus" class="icon" aria-label="Herauszoomen">−</button>
+<button id="relief" class="active" aria-label="Geländerelief umschalten">Relief</button><button id="clock" aria-label="Tag Nacht wechseln">☀ Tag</button>
+<button id="details" aria-expanded="false">Daten</button>
+<button id="load" class="primary">Ort laden</button>
+</div>
+<section class="panel" id="info" hidden><h2>Kartendaten</h2><p id="source">Vorhandene Projektkarte; nur der Kirchenausschnitt.</p>
+<p class="muted">Gebäudegrundrisse und Straßen aus OpenStreetMap. Fehlende Höhen und Dächer werden geschätzt. Gelände aus Copernicus DEM GLO-90 via Open-Meteo, 100 Stichproben im Abstand von ca. 278 m; interpoliert. Das amtliche DGM1 und LoD2 stehen noch aus.</p>
+<p class="muted">Mit einem Finger drehen, mit zwei Fingern zoomen/verschieben. Falls WebGL fehlt, wird die Karte als vereinfachte 2,5D-Kompatibilitätsansicht berechnet. Die mitgelieferte OSM-Aufnahme wird beim Start geladen. Bei Bedarf kannst du über „Neuer Abruf“ aktualisieren oder eine eigene Overpass-JSON importieren.</p>
+<div class="actions"><label class="file">JSON importieren<input id="import" type="file" accept=".json,application/json" hidden></label><button id="save" disabled>OSM-JSON speichern</button><button id="low">Sparmodus: aus</button><button id="clear" disabled>Neuer Abruf</button></div>
+<p class="muted"><a href="https://opengeodata.lgl-bw.de/" target="_blank" rel="noopener">LGL Open GeoData (LoD2 &amp; DGM)</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM-Lizenz</a></p></section>
+<div id="attrib">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> · ODbL · Höhen: <a href="https://open-meteo.com/en/docs/elevation-api">Open-Meteo / Copernicus DEM</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>
+<div id="fatal" hidden><div><h2>3D-Karte nicht verfügbar</h2><p id="fatalText"></p><a href="../">Zum bisherigen Spiel</a></div></div>
+<script src="../babylon.js"></script><script src="../map-data.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);let B=window.BABYLON;
+function fatal(s){$("fatalText").textContent=s;$("fatal").hidden=false}
+
+function softwareEngine(canvas){
+const ctx=canvas.getContext("2d",{alpha:false});if(!ctx)throw Error("Canvas nicht verfügbar");
+let dirty=1,scaling=1,sceneRef=null,pointers=new Map(),lastDraw=0;const shade=(c,k)=>{const a=c?.hex||"#888888";const n=parseInt(a.slice(1),16);return "rgb("+Math.round(Math.min(255,((n>>16)&255)*k))+","+Math.round(Math.min(255,((n>>8)&255)*k))+","+Math.round(Math.min(255,(n&255)*k))+")"};
+class Vec{constructor(x,y,z){Object.assign(this,{x,y,z})}clone(){return new Vec(this.x,this.y,this.z)}}
+class Color3{constructor(r,g,b){this.hex="#"+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v*255))).toString(16).padStart(2,"0")).join("")}static FromHexString(h){return {hex:h}}}
+class Color4{constructor(r,g,b,a){Object.assign(this,{r,g,b,a})}}
+class Engine{constructor(){this.resize()}resize(){const d=Math.min(1.25,(window.devicePixelRatio||1)/scaling);canvas.width=Math.max(1,Math.floor(canvas.clientWidth*d));canvas.height=Math.max(1,Math.floor(canvas.clientHeight*d));dirty++}setHardwareScalingLevel(v){scaling=v;this.resize()}runRenderLoop(fn){const run=()=>{fn();requestAnimationFrame(run)};requestAnimationFrame(run)}getFps(){return 0}}
+class Scene{constructor(){this.meshes=[];sceneRef=this;this.signature=""}render(){const c=this.camera;if(!c)return;const sig=[c.alpha,c.beta,c.radius,c.target.x,c.target.z,this.sun?.intensity,dirty,canvas.width,canvas.height].join("|");if(sig===this.signature)return;if(performance.now()-lastDraw<30)return;this.signature=sig;lastDraw=performance.now();draw(this)}}
+class Camera{constructor(n,a,b,r,t,s){Object.assign(this,{alpha:a,beta:b,radius:r,target:t,fov:.8,lowerRadiusLimit:8,upperRadiusLimit:3800,lowerBetaLimit:.03,upperBetaLimit:1.48});s.camera=this}setTarget(t){this.target=t}
+attachControl(el){const cam=this,dist=()=>{const p=[...pointers.values()];return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0},mid=()=>{const p=[...pointers.values()];return p.length===2?[(p[0].x+p[1].x)/2,(p[0].y+p[1].y)/2]:null};let prev=0,prevMid=null;
+el.addEventListener("pointerdown",e=>{el.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});prev=dist();prevMid=mid()});
+el.addEventListener("pointermove",e=>{if(!pointers.has(e.pointerId))return;const p=pointers.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const next=dist(),m=mid();if(prev>1&&next>1)cam.radius=Math.max(cam.lowerRadiusLimit,Math.min(cam.upperRadiusLimit,cam.radius*prev/next));if(prevMid&&m){const f=cam.radius/Math.max(1,el.clientHeight);cam.target.x+=(Math.sin(cam.alpha)*(m[0]-prevMid[0])-Math.cos(cam.alpha)*(m[1]-prevMid[1]))*f;cam.target.z+=(-Math.cos(cam.alpha)*(m[0]-prevMid[0])-Math.sin(cam.alpha)*(m[1]-prevMid[1]))*f}prev=next;prevMid=m}else if(pointers.size===1){cam.alpha-=dx*.009;cam.beta=Math.max(cam.lowerBetaLimit,Math.min(cam.upperBetaLimit,cam.beta+dy*.006))}});
+const end=e=>{pointers.delete(e.pointerId);prev=dist();prevMid=mid()};el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);el.addEventListener("wheel",e=>{e.preventDefault();cam.radius=Math.max(cam.lowerRadiusLimit,Math.min(cam.upperRadiusLimit,cam.radius*Math.exp(e.deltaY*.001)))},{passive:false})}}
+class Mesh{constructor(name,s){this.name=name;this.scene=s;this.position=new Vec(0,0,0);s.meshes.push(this);dirty++}freezeWorldMatrix(){}dispose(){const i=this.scene.meshes.indexOf(this);if(i>=0)this.scene.meshes.splice(i,1);dirty++}}
+class VertexData{static ComputeNormals(){}applyToMesh(m){m.vertices=this.positions;m.indices=this.indices;dirty++}}
+class StandardMaterial{constructor(){}}
+class Sun{constructor(n,v,s){s.sun=this;this.intensity=2.2}}
+function draw(s){const c=s.camera,w=canvas.width,h=canvas.height,alpha=c.alpha,beta=c.beta,ca=Math.cos(alpha),sa=Math.sin(alpha),cb=Math.cos(beta),sb=Math.sin(beta),scale=h/(2*c.radius*Math.tan(c.fov/2)),night=(s.sun?.intensity||2)<.5;
+ctx.fillStyle=night?"#0e1b25":"#25342d";ctx.fillRect(0,0,w,h);
+function proj(x,y,z){x-=c.target.x;y-=c.target.y;z-=c.target.z;return [w/2+(-sa*x+ca*z)*scale,h/2-(-ca*cb*x+sb*y-sa*cb*z)*scale,ca*sb*x+cb*y+sa*sb*z]}
+function path(points,col){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=.55;ctx.stroke()}
+for(const m of s.meshes){if(!m.ground)continue;const a=m.ground.width/2,b=m.ground.height/2;path([proj(-a,-.07,-b),proj(a,-.07,-b),proj(a,-.07,b),proj(-a,-.07,b)],shade(m.material?.diffuseColor,night?.48:1))}
+const faces=[];
+for(const m of s.meshes){const p=m.vertices,ix=m.indices;if(!p||!ix)continue;const arr=[];for(let i=0;i<p.length;i+=3)arr.push(proj(p[i],p[i+1],p[i+2]));const cache=new Map();
+for(let i=0;i<ix.length;i+=3){const ia=ix[i],ib=ix[i+1],ic=ix[i+2],a=arr[ia],b=arr[ib],cP=arr[ic];if(Math.max(a[0],b[0],cP[0])<0||Math.min(a[0],b[0],cP[0])>w||Math.max(a[1],b[1],cP[1])<0||Math.min(a[1],b[1],cP[1])>h)continue;const A=ia*3,BB=ib*3,CC=ic*3,ux=p[BB]-p[A],uy=p[BB+1]-p[A+1],uz=p[BB+2]-p[A+2],vx=p[CC]-p[A],vy=p[CC+1]-p[A+1],vz=p[CC+2]-p[A+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,ln=Math.hypot(nx,ny,nz)||1;if(nx*ca*sb+ny*cb+nz*sa*sb<0&&m.name.startsWith("wall"))continue;let light=night?.48:.73+.28*Math.max(0,(nx*.4+ny*.8-nz*.4)/ln);if(m.name==="road"||m.name==="road-edge"||m.name==="path")light=night?.55:1;const l=Math.round(light*20);if(!cache.has(l))cache.set(l,shade(m.material?.diffuseColor,l/20));const layer=m.name.startsWith("terrain-")?-1:["water","wood","field","yard"].includes(m.name)?0:m.name==="road-edge"?1:m.name==="road"||m.name==="path"?2:3;faces.push({layer,depth:(a[2]+b[2]+cP[2])/3,points:[a,b,cP],color:cache.get(l)})}}
+faces.sort((a,b)=>a.layer-b.layer||a.depth-b.depth);for(const f of faces)path(f.points,f.color);
+}
+return {Vector3:Vec,Color3,Color4,Engine,Scene,ArcRotateCamera:Camera,Mesh,VertexData,StandardMaterial,HemisphericLight:class{},DirectionalLight:Sun,MeshBuilder:{CreateGround(n,opts,s){const m=new Mesh(n,s);m.ground=opts;return m}}};
+}
+
+let canvas=$("world"), software=false;const V=(x,y,z)=>new B.Vector3(x,y,z), C=h=>B.Color3.FromHexString(h);
+let engine,scene;
+try{engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:false,powerPreference:"high-performance"},false);scene=new B.Scene(engine);}catch(e){
+console.warn("WebGL nicht verfügbar, nutze Canvas-Kompatibilitätsansicht",e);
+try{const replacement=canvas.cloneNode(false);canvas.replaceWith(replacement);canvas=replacement;B=softwareEngine(canvas);engine=new B.Engine(canvas);scene=new B.Scene(engine);software=true;$("fps").textContent="2.5D";$("fps").nextElementSibling.textContent="Ansicht"}catch(err){console.error(err);fatal("WebGL und Canvas konnten nicht gestartet werden.");return}}
+scene.clearColor=new B.Color4(.11,.15,.13,1); scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.00035;scene.fogColor=C("#27362f");
+const camera=new B.ArcRotateCamera("orbit",-Math.PI/4,.91,125,V(0,0,0),scene);
+camera.attachControl(canvas,true);camera.lowerBetaLimit=.03;camera.upperBetaLimit=1.48;camera.lowerRadiusLimit=8;camera.upperRadiusLimit=3800;camera.wheelDeltaPercentage=.12;camera.pinchDeltaPercentage=.01;camera.panningSensibility=135;camera.inertia=.75;camera.maxZ=10000;
+const hemi=new B.HemisphericLight("sky",V(0,1,0),scene);hemi.intensity=.7;hemi.groundColor=C("#48584b");
+const sun=new B.DirectionalLight("sun",V(-.65,-1,.45),scene);sun.intensity=2.2;
+
+let relief=true, usingRelief=false, buildingBase=null, areas=[];
+const RELIEF_DATA={"source":"Open-Meteo elevation API / Copernicus DEM 2021 GLO-90","license":"CC BY 4.0","citation":"https://open-meteo.com/en/docs/elevation-api ; https://doi.org/10.5270/ESA-c5d3d65","date":"2026-12-31","center":[49.24081,8.69758],"minX":-1250,"minZ":-1250,"maxX":1250,"maxZ":1250,"nx":10,"nz":10,"elevation":[149,154,135,167,169,154,153,157,179,169,146,144,156,144,169,166,161,156,177,189,125,129,130,152,143,162,167,162,188,185,129,135,134,136,140,149,168,191,198,200,139,139,143,141,142,146,163,190,196,181,150,156,159,153,151,149,151,161,181,186,161,176,172,165,162,159,173,170,167,191,188,177,184,179,171,174,180,174,159,162,227,199,193,190,187,185,179,179,158,153,221,203,205,202,202,198,189,172,165,164]};
+const HEIGHT_REF=140;
+function sampleHeight(x,z){
+ if(!usingRelief||!relief)return 0;
+ const d=RELIEF_DATA, u=Math.max(0,Math.min(d.nx-1,(x-d.minX)/(d.maxX-d.minX)*(d.nx-1))),v=Math.max(0,Math.min(d.nz-1,(z-d.minZ)/(d.maxZ-d.minZ)*(d.nz-1)));
+ const i=Math.min(d.nx-2,Math.floor(u)),j=Math.min(d.nz-2,Math.floor(v)),a=u-i,b=v-j,e=d.elevation;
+ return (e[j*d.nx+i]*(1-a)+e[j*d.nx+i+1]*a)*(1-b)+(e[(j+1)*d.nx+i]*(1-a)+e[(j+1)*d.nx+i+1]*a)*b-HEIGHT_REF;
+}
+function landArea(k,p){if(p.length<3)return;areas.push({k,p,minX:Math.min(...p.map(v=>v[0])),maxX:Math.max(...p.map(v=>v[0])),minZ:Math.min(...p.map(v=>v[1])),maxZ:Math.max(...p.map(v=>v[1]))})}
+function inArea(a,x,z){if(x<a.minX||x>a.maxX||z<a.minZ||z>a.maxZ)return false;let hit=false;for(let i=0,j=a.p.length-1;i<a.p.length;j=i++){const p=a.p[i],q=a.p[j];if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])hit=!hit}return hit}
+function makeTerrain(){
+ const d=RELIEF_DATA, n=100, sx=(d.maxX-d.minX)/n,sz=(d.maxZ-d.minZ)/n;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=d.minX+i*sx,z=d.minZ+j*sz,mx=x+sx/2,mz=z+sz/2;let color="grass";for(const a of areas){if(inArea(a,mx,mz))color=a.k}
+ const a=[x,sampleHeight(x,z)-.35,z],b=[x+sx,sampleHeight(x+sx,z)-.35,z],c=[x+sx,sampleHeight(x+sx,z+sz)-.35,z+sz],dd=[x,sampleHeight(x,z+sz)-.35,z+sz];
+ quad("terrain-"+color,palette[color],dd,c,b,a);
+ }
+}
+function terrainPoint(key,p){
+ if(!usingRelief||!relief||key.startsWith("terrain-"))return p;
+ let y=sampleHeight(p[0],p[2]);
+ if(key.startsWith("roof")||key.startsWith("wall")){if(buildingBase!==null&&p[1]>.001)y=buildingBase}
+ if(key==="road-edge"||key==="road"||key==="path")y+=.20;
+ return [p[0],p[1]+y,p[2]];
+}
+
+let meshes=[],materials=new Map(),batch=new Map(),dataset=null,world={span:100,target:V(0,0,0)},night=false,low=false,loading=false;
+const cacheKey="rettigheim.osm.v1.49.232.8.686";
+const center={lat:49.24081,lon:8.69758},bounds=[49.232,8.686,49.250,8.709];
+const walls=["#c9bba0","#b1b1a2","#bda58e","#d6c6ab","#9da7a1","#b5a68e"];
+const roofs=["#9e5746","#7c5548","#a56b51","#5d6260","#836155"];
+const palette={grass:"#556b47",field:"#82885a",wood:"#374e38",water:"#50717b",yard:"#9a9b88",road:"#555b57",edge:"#898b75",path:"#928b73",trunk:"#695140",tree:"#466245",tree2:"#63764b",stone:"#b1ab96"};
+function addMesh(m){meshes.push(m);m.isPickable=false}
+function material(name,color){if(materials.has(name))return materials.get(name);const m=new B.StandardMaterial(name,scene);m.diffuseColor=C(color);m.specularColor=new B.Color3(.035,.035,.035);m.backFaceCulling=false;materials.set(name,m);return m}
+function clear(){for(const m of meshes)m.dispose();meshes=[];batch.clear()}
+function getBatch(key,color){if(!batch.has(key))batch.set(key,{color:color,p:[],i:[]});return batch.get(key)}
+function triangle(key,color,a,b,c){a=terrainPoint(key,a);b=terrainPoint(key,b);c=terrainPoint(key,c);if(![...a,...b,...c].every(Number.isFinite))return;const o=getBatch(key,color),i=o.p.length/3;o.p.push(...a,...b,...c);o.i.push(i,i+1,i+2)}
+function quad(key,color,a,b,c,d){triangle(key,color,a,b,c);triangle(key,color,a,c,d)}
+function flush(){for(const [key,o] of batch){if(!o.i.length)continue;const normals=[];B.VertexData.ComputeNormals(o.p,o.i,normals);const data=new B.VertexData();data.positions=o.p;data.indices=o.i;data.normals=normals;const m=new B.Mesh(key,scene);data.applyToMesh(m);m.material=material(key,o.color);m.freezeWorldMatrix();addMesh(m)}batch.clear()}
+const area=p=>p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0]*b[1]-b[0]*a[1]},0)/2;
+function normalized(p){const a=[];for(const x of p)if(Number.isFinite(x[0])&&Number.isFinite(x[1])&&(!a.length||Math.hypot(x[0]-a[a.length-1][0],x[1]-a[a.length-1][1])>.015))a.push(x);if(a.length>2&&Math.hypot(a[0][0]-a[a.length-1][0],a[0][1]-a[a.length-1][1])<.015)a.pop();if(area(a)<0)a.reverse();return a}
+function cross(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])}
+function earclip(p){const out=[],ix=p.map((_,i)=>i);let guard=p.length*p.length;while(ix.length>3&&guard-->0){let found=false;for(let i=0;i<ix.length;i++){const a=ix[(i+ix.length-1)%ix.length],b=ix[i],c=ix[(i+1)%ix.length];if(cross(p[a],p[b],p[c])<.000001)continue;let inside=false;for(const k of ix){if(k===a||k===b||k===c)continue;if(cross(p[a],p[b],p[k])>.000001&&cross(p[b],p[c],p[k])>.000001&&cross(p[c],p[a],p[k])>.000001){inside=true;break}}if(inside)continue;out.push([a,b,c]);ix.splice(i,1);found=true;break}if(!found){let changed=false;for(let i=0;i<ix.length;i++){if(Math.abs(cross(p[ix[(i+ix.length-1)%ix.length]],p[ix[i]],p[ix[(i+1)%ix.length]]))<.00001){ix.splice(i,1);changed=true;break}}if(!changed)return []}}if(ix.length===3&&Math.abs(cross(p[ix[0]],p[ix[1]],p[ix[2]]))>.000001)out.push(ix);return out}
+const point=(p,h)=>[p[0],h,p[1]];
+function polygon(key,color,p,h){for(const [a,b,c] of earclip(p))triangle(key,color,point(p[c],h),point(p[b],h),point(p[a],h))}
+function hash(n){let s=String(n),h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
+function height(t){const read=s=>{if(typeof s!=="string"&&typeof s!=="number")return NaN;const a=String(s).trim();return /^\d+([.,]\d+)?\s*(m)?$/.test(a)?parseFloat(a.replace(",",".")):NaN};const h=read(t.height),l=read(t["building:levels"]);return Math.max(2.5,Math.min(40,Number.isFinite(h)?h:Number.isFinite(l)?l*3.1+1.6:t.building==="garage"||t.building==="shed"?3.2:t.building==="church"?14:7.6))}
+function makeBuilding(raw,t,id,explicitH){const p=normalized(raw);if(p.length<3||Math.abs(area(p))<1)return false;const tri=earclip(p);if(!tri.length)return false;
+const seed=hash(id),wi=seed%walls.length,ri=(seed>>>5)%roofs.length,wall=walls[wi],roof=roofs[ri],h=explicitH||height(t);
+const four=p.length===4&&p.every((a,i)=>{const u=p[(i+1)%4],v=p[(i+2)%4],dx=u[0]-a[0],dz=u[1]-a[1],ex=v[0]-u[0],ez=v[1]-u[1];return Math.abs(dx*ex+dz*ez)/(Math.hypot(dx,dz)*Math.hypot(ex,ez))<.20});
+const shape=t["roof:shape"]||"",gable=four&&shape!=="flat"&&shape!=="hipped"&&t.building!=="garage"&&t.building!=="shed";
+const rh=gable?Math.min(3.2,h*.33):0,wallH=Math.max(2,h-rh);
+for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];quad("wall"+wi,wall,point(b,0),point(a,0),point(a,wallH),point(b,wallH))}
+if(gable){let a=p.slice();if(Math.hypot(a[1][0]-a[0][0],a[1][1]-a[0][1])<Math.hypot(a[2][0]-a[1][0],a[2][1]-a[1][1]))a.push(a.shift());const mid=(u,v)=>[(u[0]+v[0])/2,(u[1]+v[1])/2],m0=mid(a[3],a[0]),m1=mid(a[1],a[2]);
+quad("roof"+ri,roof,point(a[0],wallH),point(m0,h),point(m1,h),point(a[1],wallH));quad("roof"+ri,roof,point(a[2],wallH),point(m1,h),point(m0,h),point(a[3],wallH));
+triangle("wall"+wi,wall,point(a[3],wallH),point(m0,h),point(a[0],wallH));triangle("wall"+wi,wall,point(a[1],wallH),point(m1,h),point(a[2],wallH));
+}else polygon("roof"+ri,roof,p,h);return true}
+function ribbon(key,color,raw,width,y){const q=raw.filter(a=>Number.isFinite(a[0])&&Number.isFinite(a[1])),p=[];for(let i=0;i<q.length;i++){if(!i){p.push(q[i]);continue}const a=q[i-1],b=q[i],n=usingRelief?Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/15)):1;for(let j=1;j<=n;j++)p.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])}for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.02)continue;const dx=(b[0]-a[0])/len*width/2,dz=(b[1]-a[1])/len*width/2;quad(key,color,[a[0]-dz,y,a[1]+dx],[b[0]-dz,y,b[1]+dx],[b[0]+dz,y,b[1]-dx],[a[0]+dz,y,a[1]-dx]);if(i<p.length-1){for(let j=0;j<8;j++){const a0=j*Math.PI/4,b0=(j+1)*Math.PI/4;triangle(key,color,[b[0],y,b[1]],[b[0]+Math.cos(b0)*width/2,y,b[1]+Math.sin(b0)*width/2],[b[0]+Math.cos(a0)*width/2,y,b[1]+Math.sin(a0)*width/2])}}}}
+function tree(x,z,id){const h=4+(hash(id)%4);const trunk=0.16;for(let i=0;i<4;i++){const a=i*Math.PI/2,b=(i+1)*Math.PI/2;quad("trunk",palette.trunk,[x+Math.cos(a)*trunk,0,z+Math.sin(a)*trunk],[x+Math.cos(b)*trunk,0,z+Math.sin(b)*trunk],[x+Math.cos(b)*trunk,h*.55,z+Math.sin(b)*trunk],[x+Math.cos(a)*trunk,h*.55,z+Math.sin(a)*trunk])}
+const key=hash(id)%2?"tree":"tree2",r=h*.32;for(let i=0;i<7;i++){const a=i*2*Math.PI/7,b=(i+1)*2*Math.PI/7;const A=[x+Math.cos(a)*r,h*.65,z+Math.sin(a)*r],D=[x+Math.cos(b)*r,h*.65,z+Math.sin(b)*r];triangle(key,palette[key],A,D,[x,h,z]);triangle(key,palette[key],D,A,[x,h*.3,z])}}
+function ground(span){const m=B.MeshBuilder.CreateGround("terrain-flat",{width:span*1.35,height:span*1.35,subdivisions:1},scene);m.position.y=-.07;m.material=material("ground",palette.grass);addMesh(m)}
+function updateWorld(span,buildings,roads,title,text){flush();world={span:span,target:V(0,0,0)};camera.upperRadiusLimit=span*3;camera.maxZ=span*8;scene.fogDensity=0.16/span;setView(false);$("bCount").textContent=buildings;$("rCount").textContent=roads;$("status").textContent=title;$("source").textContent=text}
+function setView(top){camera.setTarget(world.target.clone());camera.alpha=top?-Math.PI/2:-Math.PI/4;camera.beta=top?.035:.94;const aspect=Math.max(.5,canvas.clientWidth/Math.max(1,canvas.clientHeight));const f=Math.min(camera.fov,2*Math.atan(Math.tan(camera.fov/2)*aspect));camera.radius=world.span*.70/Math.tan(f/2);$("iso").classList.toggle("active",!top);$("top").classList.toggle("active",top)}
+function project(g){return [(g.lon-center.lon)*111320*Math.cos(center.lat*Math.PI/180),(g.lat-center.lat)*110980]}
+function width(t){let w=Number(t.width);if(Number.isFinite(w)&&w>=1&&w<=25)return w;return ({primary:8,secondary:7,tertiary:6,residential:5.5,unclassified:5.5,living_street:4.5,service:3.3,track:2.5,cycleway:2,footway:1.6,path:1.4,steps:1.5,pedestrian:4})[t.highway]||4}
+function showOSM(data){if(!data||!Array.isArray(data.elements)||!data.elements.some(e=>e.type==="way"&&e.tags&&e.tags.building&&Array.isArray(e.geometry)))throw Error("Keine Gebäudegrundrisse in dieser Overpass-JSON gefunden.");if(data.elements.length>30000)throw Error("Datei ist für diesen Kartenausschnitt zu groß.");
+const inside=g=>g&&Number.isFinite(g.lat)&&Number.isFinite(g.lon)&&g.lat>=bounds[0]-.004&&g.lat<=bounds[2]+.004&&g.lon>=bounds[1]-.006&&g.lon<=bounds[3]+.006;
+if(!data.elements.some(e=>e.geometry?.some(g=>inside(g))))throw Error("Diese JSON enthält keine Geometrie im Raum Rettigheim.");
+const span=Math.max((bounds[2]-bounds[0])*110980,(bounds[3]-bounds[1])*111320*Math.cos(center.lat*Math.PI/180));clear();areas=[];usingRelief=true;
+let bc=0,rc=0,tc=0;const roads=[],buildings=[];
+for(const e of data.elements){const t=e.tags||{};if(e.type==="node"&&t.natural==="tree"&&inside(e)){if(tc<2500){const p=project(e);tree(p[0],p[1],e.id);tc++}continue}
+if(e.type!=="way"||!Array.isArray(e.geometry)||e.geometry.length<2||!e.geometry.some(inside))continue;
+const raw=e.geometry.filter(g=>g&&Number.isFinite(g.lat)&&Number.isFinite(g.lon)).map(project);if(raw.length>1200)continue;
+if(t.building&&t.building!=="no")buildings.push({raw,t,id:e.id});
+else if(t.highway)roads.push({raw,t});
+else if((t.landuse||t.natural||t.leisure)&&raw.length>3&&Math.hypot(raw[0][0]-raw[raw.length-1][0],raw[0][1]-raw[raw.length-1][1])<.1){let k=t.natural==="water"||t.landuse==="reservoir"?"water":t.landuse==="forest"||t.natural==="wood"?"wood":t.landuse==="farmland"||t.landuse==="vineyard"?"field":t.landuse==="residential"?"yard":null;if(k)landArea(k,normalized(raw))}
+}
+for(const {raw,t} of roads){const w=width(t),path=["footway","path","track","cycleway","steps"].includes(t.highway);ribbon("road-edge",palette.edge,raw,w+1,.012);ribbon(path?"path":"road",path?palette.path:palette.road,raw,w,.035);rc++}
+for(const {raw,t,id} of buildings){const p=normalized(raw);if(p.length<3)continue;buildingBase=sampleHeight(p.reduce((s,v)=>s+v[0],0)/p.length,p.reduce((s,v)=>s+v[1],0)/p.length);if(makeBuilding(raw,t,id))bc++;buildingBase=null;}makeTerrain();
+if(!bc){usingRelief=false;fallback();throw Error("Keine darstellbaren Gebäude im gewählten Ausschnitt.");}
+dataset=data;$("save").disabled=false;$("clear").disabled=false;
+const stamp=data.osm3s?.timestamp_osm_base?.slice(0,10)||"unbekannt";
+updateWorld(span,bc,rc,"Rettigheim · "+(relief?"Geländerelief":"Flachansicht"),"OSM-Straßen und Gebäudegrundrisse (Datenstand "+stamp+"). "+(relief?"100 reale Copernicus-Höhenwerte (278 m Abtastung, interpoliert). ":"Flache Vergleichsansicht. ")+"Gebäudehöhen und Dachformen noch geschätzt; LoD2-Import ausstehend.");
+}
+function fallback(msg){usingRelief=false;dataset=null;$("save").disabled=true;const d=window.RETTIGHEIM_DATA;
+if(!d||!d.buildings?.length){fatal("Projektkartendaten fehlen. Bitte die Seite erneut laden.");return}
+clear();const span=120,scale=.28,pt=p=>[(p[0]-765)*scale,(530-p[1])*scale];ground(span);
+for(const r of d.roads){const raw=r.points.map(pt);ribbon("road-edge",palette.edge,raw,r.width*scale+1,.012);ribbon("road",palette.road,raw,r.width*scale,.035)}
+let bc=0;for(const b of d.buildings){if(makeBuilding(b.points.map(pt),{building:b.sourceIndex===0?"church":"yes"},b.sourceIndex,b.sourceIndex===0?13:7))bc++}
+updateWorld(span,bc,d.roads.length,msg||"Kirchenausschnitt · Projektdaten","Bestehende neun Grundrisse und 17 Straßenabschnitte aus dem Rettigheim-Prototyp V0.001. Keine zusätzlichen erfundenen Häuser; Höhen und Dachformen geschätzt. Lade mit „Ort laden“ den vollständigen OSM-Ausschnitt.");
+}
+async function loadSnapshot(){const response=await fetch("../kartenlabor/rettigheim-osm.json.gz");if(!response.ok)throw Error("Kartendatei nicht erreichbar");const bytes=await response.arrayBuffer();let raw;if(new Uint8Array(bytes)[0]===31&&new Uint8Array(bytes)[1]===139){if(typeof DecompressionStream==="undefined")throw Error("Browser unterstützt keine gzip-Dekompression");raw=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()}else raw=new TextDecoder().decode(bytes);return JSON.parse(raw)}
+const query="[out:json][timeout:35];(way[building]("+bounds.join(",")+");way[highway]("+bounds.join(",")+");way[landuse]("+bounds.join(",")+");way[natural]("+bounds.join(",")+");node[natural=tree]("+bounds.join(",")+"););out geom;";
+async function fetchOSM(force){if(loading)return;loading=true;$("load").disabled=true;$("clear").disabled=true;let errors=[];
+try{if(!force){try{const cached=localStorage.getItem(cacheKey);if(cached){showOSM(JSON.parse(cached));return}const data=await loadSnapshot();showOSM(data);return}catch(e){errors.push(e.message)}}
+const urls=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+for(let i=0;i<urls.length;i++){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
+try{$("status").textContent="Echte Geodaten werden geladen ("+(i+1)+"/"+urls.length+") …";const response=await fetch(urls[i]+"?data="+encodeURIComponent(query),{signal:controller.signal,cache:"no-store"});
+if(!response.ok)throw Error("HTTP "+response.status);const data=await response.json();showOSM(data);try{localStorage.setItem(cacheKey,JSON.stringify(data))}catch(e){console.warn("OSM-Cache nicht gespeichert",e)}return;
+}catch(e){errors.push(e.message);console.warn("OSM-Abruf",e)}finally{clearTimeout(timer)}}
+if(!dataset)fallback("OSM-Abruf nicht möglich · Kirchenausschnitt");else $("status").textContent="Abruf nicht möglich · gespeicherte Karte bleibt sichtbar";
+$("info").hidden=false;$("details").setAttribute("aria-expanded","true");
+}catch(e){fallback("Datenfehler · Kirchenausschnitt");console.error(e)}finally{loading=false;$("load").disabled=false;$("clear").disabled=!dataset}
+}
+$("relief").onclick=()=>{relief=!relief;$("relief").classList.toggle("active",relief);$("relief").textContent=relief?"Relief":"Eben";if(dataset){const saved={alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:camera.target.clone()};showOSM(dataset);camera.alpha=saved.alpha;camera.beta=saved.beta;camera.radius=saved.radius;camera.setTarget(saved.target)}};
+$("load").onclick=()=>fetchOSM(false);$("clear").onclick=()=>fetchOSM(true);
+$("iso").onclick=()=>setView(false);$("top").onclick=()=>setView(true);$("plus").onclick=()=>camera.radius=Math.max(camera.lowerRadiusLimit,camera.radius*.75);$("minus").onclick=()=>camera.radius=Math.min(camera.upperRadiusLimit,camera.radius*1.33);
+$("clock").onclick=()=>{night=!night;hemi.intensity=night?.28:.7;hemi.diffuse=C(night?"#758ba8":"#ffffff");sun.intensity=night?.24:2.2;scene.clearColor=night?new B.Color4(.035,.06,.10,1):new B.Color4(.11,.15,.13,1);scene.fogColor=C(night?"#131d2b":"#27362f");$("clock").textContent=night?"☾ Nacht":"☀ Tag"};
+$("details").onclick=()=>{$("info").hidden=!$("info").hidden;$("details").setAttribute("aria-expanded",String(!$("info").hidden))};
+$("low").onclick=()=>{low=!low;engine.setHardwareScalingLevel(low?Math.max(1,window.devicePixelRatio||1):Math.max(1,(window.devicePixelRatio||1)/1.25));$("low").textContent="Sparmodus: "+(low?"an":"aus")};
+$("import").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(loading){$("status").textContent="Bitte zuerst den laufenden Abruf abwarten.";e.target.value="";return}try{if(f.size>20*1024*1024)throw Error("Datei darf maximal 20 MB groß sein.");const data=JSON.parse(await f.text());showOSM(data);try{localStorage.setItem(cacheKey,JSON.stringify(data))}catch{} }catch(err){if(!dataset)fallback();$("status").textContent="Import fehlgeschlagen: "+err.message}finally{e.target.value=""}};
+$("save").onclick=()=>{if(!dataset)return;const u=URL.createObjectURL(new Blob([JSON.stringify(dataset)],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="rettigheim-osm.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+window.addEventListener("resize",()=>{engine.resize()});
+engine.setHardwareScalingLevel(Math.max(1,(window.devicePixelRatio||1)/1.25));
+let last=0;engine.runRenderLoop(()=>{scene.render();if(performance.now()-last>700){if(!software)$("fps").textContent=Math.round(engine.getFps());$("needle").style.transform="rotate("+(-camera.alpha*180/Math.PI-90)+"deg)";last=performance.now()}});
+fallback();(async()=>{try{const cached=localStorage.getItem(cacheKey);if(cached){showOSM(JSON.parse(cached));return}}catch(e){console.warn(e)}loading=true;$("load").disabled=true;$("status").textContent="Gespeicherte Ortskarte wird geladen …";try{showOSM(await loadSnapshot())}catch(e){console.warn("Kartendatei",e);$("status").textContent="Kirchenausschnitt · „Ort laden“ versuchen"}finally{loading=false;$("load").disabled=false}})();
+})();
+</script></body></html>
