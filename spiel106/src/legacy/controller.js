@@ -1,0 +1,1 @@
+/* obsolete action controller removed */
