@@ -1,0 +1,82 @@
+[
+  {
+    "id": 0,
+    "name": "St. Nikolaus"
+  },
+  {
+    "id": 5,
+    "name": "Garage"
+  },
+  {
+    "id": 12,
+    "name": "Wohnhaus"
+  },
+  {
+    "id": 14,
+    "name": "Art of hair"
+  },
+  {
+    "id": 20,
+    "name": "Bäckerei Notheis"
+  },
+  {
+    "id": 25,
+    "name": "Sportplatz – Vereinsheim"
+  },
+  {
+    "id": 37,
+    "name": "Hotel Trödelkeller"
+  },
+  {
+    "id": 38,
+    "name": "Wohnhaus am Ortsrand"
+  },
+  {
+    "id": 43,
+    "name": "Volksbank SB-Filiale Rettigheim"
+  },
+  {
+    "id": 49,
+    "name": "Ursula"
+  },
+  {
+    "id": 53,
+    "name": "Deutsche Post Filiale 404"
+  },
+  {
+    "id": 67,
+    "name": "Werkstatt"
+  },
+  {
+    "id": 73,
+    "name": "Gemeindezentrum St. Nikolaus"
+  },
+  {
+    "id": 74,
+    "name": "Klines Lagerhaus"
+  },
+  {
+    "id": 92,
+    "name": "Grundschule"
+  },
+  {
+    "id": 106,
+    "name": "Festplatz"
+  },
+  {
+    "id": 107,
+    "name": "Lagerhalle"
+  },
+  {
+    "id": 116,
+    "name": "Scheune"
+  },
+  {
+    "id": 147,
+    "name": "Wohnhaus"
+  },
+  {
+    "id": 631,
+    "name": "Waldkapelle"
+  }
+]

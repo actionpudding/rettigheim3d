@@ -1,0 +1,86 @@
+/* V0.100 shell. The legacy dialogs, cards and accessible button labels remain intact. */
+:root{--gold:#ffda91;--glass:#101e20ee;--line:1px solid #fff3cc47}
+html body.playing:not(.editing63) main{
+  display:block!important;position:fixed!important;inset:0!important;
+  width:100%!important;height:100%!important;max-width:none!important;margin:0!important;padding:0!important
+}
+html body.playing:not(.editing63) main .map{
+  position:absolute!important;inset:0!important;margin:0!important;width:100%!important;height:100%!important;
+  max-height:none!important;border:none!important
+}
+#world3d{position:absolute;inset:0;border:0;width:100%;height:100%;visibility:hidden;background:#142121}
+body.spatial #world3d{visibility:visible}
+body.spatial #board{visibility:hidden;pointer-events:none}
+body.spatial .map:after{display:none!important}
+#tools3d,#source3d{display:none}
+body.playing:not(.editing63) #tools3d{
+  display:flex;position:absolute;left:max(10px,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));
+  z-index:26;gap:6px;align-items:center
+}
+html body #tools3d button,html body.playing main #mobileDock96 #mobileButtons96 button:not([hidden]),body.playing #targetList991:not([hidden]){
+  font:700 14px system-ui!important;box-shadow:0 3px 14px #0003!important;border:var(--line)!important;
+  background:var(--glass)!important;color:#fff4d9!important;border-radius:14px!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  margin:0!important;padding:0!important;flex:0 0 auto!important;text-shadow:none!important;touch-action:manipulation
+}
+#tools3d svg{width:24px;vertical-align:middle}
+html body #tools3d #player3d{display:grid;align-content:center;align-items:center;text-align:left;width:auto!important;padding:0 12px!important;grid-template-columns:9px auto;gap:0 8px}
+#player3d i{background:var(--coat);width:9px;height:26px;grid-row:span 2;border-radius:5px}
+#player3d span{max-width:min(23vw,145px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#player3d b{font-size:11px;color:var(--gold)}
+html body.playing #clock1005{top:max(10px,env(safe-area-inset-top))!important;left:auto!important;right:max(10px,env(safe-area-inset-right))!important;transform:none!important;line-height:30px!important;background:var(--glass)!important;color:var(--gold)!important;border:var(--line)!important;border-radius:14px!important}
+html body.playing #companions1012{top:max(58px,env(safe-area-inset-top))!important;left:auto!important;right:max(10px,env(safe-area-inset-right))!important}
+html body.playing:not(.editing63) main #mobileDock96{
+  position:absolute!important;z-index:5;left:50%!important;transform:translateX(-50%);bottom:max(19px,env(safe-area-inset-bottom))!important;
+  padding:4px!important;margin:0!important;width:max-content!important;height:auto!important;max-width:98vw!important;
+  background:#0b1417da!important;border:var(--line)!important;border-radius:18px!important;box-shadow:0 4px 24px #0006!important
+}
+html body.playing main #mobileDock96 #mobileButtons96{gap:4px!important;justify-content:center!important}
+html body.playing main #mobileDock96 #mobileButtons96 button#roll:not([hidden]),
+html body.playing main #mobileDock96 #mobileButtons96 button#more.action933:not([hidden]){background:var(--gold)!important;color:#202524!important}
+html body.playing #mobileButtons96 svg{width:25px!important;height:25px!important;color:inherit!important}
+html body.playing #targetList991:not([hidden]){width:auto!important;padding:0 9px!important;bottom:max(24px,env(safe-area-inset-bottom))!important;right:max(10px,env(safe-area-inset-right))!important}
+html body.playing:not(.editing63):not(.showCard) main #characterCard{display:none!important}
+html body.playing.showCard:not(.editing63) main #characterCard{
+  display:grid!important;position:absolute!important;top:calc(max(9px,env(safe-area-inset-top)) + 49px)!important;
+  left:max(10px,env(safe-area-inset-left))!important;width:min(320px,92vw)!important;height:min(520px,calc(100% - 68px - env(safe-area-inset-top)))!important;
+  overflow:auto!important;box-sizing:border-box;box-shadow:0 8px 32px #0007!important;z-index:10!important;
+}
+body.spatial #source3d{display:block;position:absolute;bottom:1px;left:50%;transform:translateX(-50%);background:#101a1ad9;color:white;font:10px/15px system-ui;white-space:nowrap;z-index:8;padding:0 6px;border-radius:5px}
+#source3d a{color:inherit}
+@media(max-width:540px){
+ html body.playing #targetList991:not([hidden]){bottom:calc(80px + env(safe-area-inset-bottom))!important}
+ #player3d span{max-width:18vw}
+}
+html body #menu92 button[hidden]{display:none!important}
+html body #menu92{border-radius:18px!important;box-shadow:0 10px 40px #0008!important}
+html body #menu92 button:not([hidden]){border-radius:10px!important;background:#223834!important;color:#fff0d6!important;border:1px solid #faf0dc77!important;font:bold 15px system-ui!important}
+html body #menu92 button[onclick*="new92"]{background:#ffda91!important;color:#182321!important}
+html body.playing main #mobileDock96 #mobileButtons96 button:is(#guide1011,#mission937,#more,#roll) svg{stroke:currentColor!important}
+html body.playing main #mobileDock96 #mobileButtons96 button:is(#guide1011,#mission937,#more,#roll) .flip1024{color:inherit!important}
+html body.playing #moveHint948a{display:none!important}
+html body:not(.playing):has(#menu92:not([hidden])){background:radial-gradient(ellipse at top,#344746,#0a161a 76%)!important}
+html body main #menu92:not([hidden]){
+  background:#132126!important;color:#fff4d9!important;border:var(--line)!important;
+  padding:0 12px 12px!important;font:14px/1.35 system-ui!important;width:min(670px,96vw)!important
+}
+html body main #menu92 .cover947{display:block;width:calc(100% + 24px);margin:0 -12px 12px;height:clamp(84px,30dvh,230px);border:0!important}
+html body main #menu92 h2{color:#fff3dd!important;letter-spacing:-.03em;font:700 clamp(21px,5.6dvh,34px)/1.2 system-ui!important;margin:6px 0!important}
+html body main #menu92 p,html body main #menu92 small{color:#c3cecb!important;font:13px/1.4 system-ui!important;margin:7px auto!important}
+html body main #menu92 small{display:block;letter-spacing:.04em;color:var(--gold)!important}
+html body main #menu92 p:last-of-type{max-width:480px;font-size:12px!important}
+html body main #menu92 button:not([hidden]){margin:3px!important;padding:5px 13px!important}
+html body.playing #mobileDock96 #mobileButtons96 button#gear992::after{filter:brightness(0) invert(96%) sepia(15%)}
+html body:not(.playing) main:has(#menu92:not([hidden])){background:radial-gradient(ellipse at top,#344746,#0a161a 76%)!important;align-content:center!important}
+html body #settings947kDialog button[hidden]{display:none!important}
+@media(orientation:portrait){
+ html body.playing:not(.editing63) #rotate96,
+ html body.playing:not(.editing63) #mobileHeader96,
+ html body.playing:not(.editing63) main>h1,
+ html body.playing:not(.editing63) main>small{display:none!important}
+ html body.playing:not(.editing63) .map{box-sizing:border-box;overflow:hidden;touch-action:none}
+ html body.playing:not(.editing63) #board{width:100%;height:100%;max-height:none;touch-action:none}
+ html body.playing:not(.editing63) #mobilePanel96:not([hidden]){position:fixed;inset:5%;overflow:auto;z-index:100}
+ html body.playing.showCard:not(.editing63) main #characterCard{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(68px,1fr) repeat(3,auto) auto auto}
+}
+@media(max-width:420px){#player3d b{font-size:10px;max-width:23vw;white-space:nowrap;overflow:hidden}}
