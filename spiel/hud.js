@@ -96,6 +96,22 @@ function createBoard({scene,engine,controls,wake,syncSize},pieces){
     const [x,z]=BOARD.fields[id];
     controls.fly({...controls.state(),x,z,beta:.74,radius:118});
   }
+  // Diagnostic viewpoints only. Use the same flight as field inspection.
+  function inspectZone(place){
+    if(!last?.test)return;
+    const shells=REGION.props.filter(row=>row[0]===0);
+    const [a,b,c,d]=REGION.panels.find(([,z])=>z<-550);
+    const [gx,gz]=REGION.panels[0];
+    const target={
+      wall:[a,b,Math.atan2(d-b,c-a)+1.2,1.12,28],
+      gate:[gx,gz,-.6,.79,80],
+      south:[shells[0][1],shells[0][2],-.8,1,65],
+      west:[shells.at(-1)[1],shells.at(-1)[2],-1.8,1,65]
+    }[place];
+    if(!target)return;
+    const [x,z,alpha,beta,radius]=target;
+    controls.fly({x,z,alpha,beta,radius});
+  }
   $('siteGo').onclick=()=>{goToSite(+$('siteList').value);close()};
   $('focusBtn').onclick=focus;
   $('overviewBtn').onclick=overview;
@@ -150,7 +166,7 @@ function createBoard({scene,engine,controls,wake,syncSize},pieces){
     if(now-m.start>=60000)finish();
   }
   function resume(){if((flat||covered)&&measure)finish();if(!flat&&!covered)pieces.refresh()}
-  return {scene,engine,choose,receiveState,selectField,focus,overview,goToSite,tick:pieces.tick,draw,
+  return {scene,engine,choose,receiveState,selectField,focus,overview,goToSite,inspectZone,tick:pieces.tick,draw,
     get measuring(){return !!measure},get covered(){return covered||flat},
     setCovered(v){covered=!!v;resume()},setFlat(v){flat=!!v;resume()},
     setInset(px){
@@ -158,7 +174,7 @@ function createBoard({scene,engine,controls,wake,syncSize},pieces){
       inset=px;hud.style.setProperty('--inset',px+'px');
       pieces.setInset(px);
     },
-    inspect:()=>({version:'V0.102',map:'06a',ready:true,playerField:last?.pos,phase:last?.phase,
+    inspect:()=>({version:'V0.103',map:'06a',ready:true,playerField:last?.pos,phase:last?.phase,
       remaining:last?.remaining,actors:last?.actors.length,npcs:last?.actors.filter(a=>a.kind==='npc'),
       quality,covered,flat,reservedLeft:inset,follow:$('followToggle').checked,
       renderWidth:engine.getRenderWidth(),renderHeight:engine.getRenderHeight(),

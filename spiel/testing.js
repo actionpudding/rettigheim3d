@@ -80,6 +80,10 @@
   add(camera,'ISO',jump(()=>board()?.focus()));
   camera.append(field);
   add(camera,'Feld ansehen',jump(()=>board()?.goToSite(+field.value)));
+  camera.append(document.createElement('br'));
+  for(const [key,name] of Object.entries({wall:'Stahlmauer',gate:'Durchlass',south:'Trümmer Süd',west:'Trümmer West'})){
+    add(camera,name,jump(()=>board()?.inspectZone(key)));
+  }
   const free=add(game,'',jump(()=>{
     const cfg=tc1016();
     cfg.free=!cfg.free;

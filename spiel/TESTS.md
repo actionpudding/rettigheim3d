@@ -1,3 +1,28 @@
+# Prüfbericht V0.103
+
+Lokale Tests mit Chromium, Playwright, SwiftShader und Touch-Emulation bei 844 × 390 CSS-Pixeln sowie mit Formatwechsel. Kein physisches iPhone, keine belastbare Safari-FPS-Messung. Die Zuordnung zur Freihandzeichnung wurde visuell kontrolliert. Die metrischen Prüfungen beziehen sich auf die daraus abgeleiteten Polygone.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Datenzuschnitt | 1.278.592 m² statt 2.478.592 m². 20.326 gespeicherte Höhenproben stimmen mit den Ausgangsdaten überein. Alle Gebäudedreiecke, alle 73.377 Straßendreiecke der vier Schichten und 4.578 Ausstattungspunkte liegen im Zuschnitt. |
+| Konflikte | Alle 157 Felder inklusive Fahrbahnradius und 180 Wege mit 8 m Puffer im Zuschnitt. Kein Feld und kein Weg in Gelb. Genau eine Kreuzung mit der geplanten Mauer bei 460–016. Nach Öffnen des Durchlasses überall mindestens 5,99 m Abstand zwischen Spielweg und Mauerachse. |
+| Höhen | 41 Messungen je Stahlsegment, zusammen 42.230 Proben. Sichtbare Höhe über dem DGM im Mittel 4,00 m, Minimum 3,75 m, Maximum 4,16 m. Der Drahtaufsatz ist weitere 1,50 m hoch. Die Geländeabweichungen entstehen zwischen Segmentenden. |
+| 3D-Darstellung | Alle vier Kamera-Ziele im Testdialog geöffnet. Figur blieb auf 000. Nahansicht von Mauer und beiden Ruinengebieten, Durchlass, Übersicht, Nacht und Sparmodus geprüft. Keine JavaScript-, Shader- oder Ladefehler im abschließenden Lauf. |
+| Instancing und LOD | In der Nahansicht Süd waren alle fünf Zusatzgruppen aktiv. In der Gesamtansicht blieben nur die 1.030 Stahlsegmente und acht Ruinensilhouetten in zwei Gruppen aktiv. Draht, Stützen, Schutthaufen und Kleinteile wurden ausgeblendet. |
+| Felder und Steuerung | Je 101 Zoomwerte in Draufsicht, ISO und maximaler Neigung. Identische Zählwerte wie V0.101. Keine Überlappungen. Schieben, Pinch-Zoom, 2D-Wechsel und Formatwechsel bestanden. |
+| Spiel und Testsitzung | Regulärer Start, W6 mit 15 Zielen, Wohnhaus, Fortsetzen, SMS, Abstimmung, W20-Werkzeugsuche und Nacht bestanden. Attributwahl, Einzel- und Doppelkampfstart, Editor, freies Ereignis und Speicherisolation bestanden. Migration aus V0.008 und Grafikstufen geprüft. |
+| Missionen und Enden | Vergleich mit V0.008 für Regeln, Inventar, Aufgaben, Wald, Hubschrauber, Kampf, Flucht, Tod, Respawn und Zeitlimit bestanden. Alle vier Endvorschauen geöffnet, weitergeschaltet und übersprungen. Keine vier vollständigen Partien durchgespielt. |
+
+Die Aufbereitung und geometrische Prüfung sind in der [Anleitung](README.md#reproduktion) beschrieben. Browserprüfungen aus spiel/ mit lokalem Webserver im Stammverzeichnis:
+
+```sh
+for test in zone_browser scale smoke lab source outros
+do
+  python -B tools/$test.py http://127.0.0.1:8071/spiel/
+done
+python -B tools/compare.py http://127.0.0.1:8071/ http://127.0.0.1:8071/spiel/
+```
+
 # Prüfbericht V0.102
 
 Chromium mit Playwright, mobiler Touch-Emulation und SwiftShader. Die Tests liefen lokal, ohne physisches iPhone. Ausgangsdatei war V0.008 im Stamm, Vergleich für die Darstellung war Commit 85a75d1.

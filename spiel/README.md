@@ -1,4 +1,4 @@
-# Rettigheim 3D · V0.102 auf Basis von V0.008
+# Rettigheim 3D · V0.103 auf Basis von V0.008
 
 [Spiel starten](https://actionpudding.github.io/rettigheim3d/spiel/) · [Änderungen](CHANGELOG.md) · [Testbericht](TESTS.md) · [Feldregister](felder.md) · [Skriptinventar](skripte.md)
 
@@ -7,7 +7,35 @@ Lokales Brettspiel für 1–5 Personen auf einem Gerät. Für Safari im Querform
 - Unten würfeln und eine grüne Nummer antippen. Der Pfeil schließt den Zug ab. Das Personensymbol öffnet die Charakterkarte mit Handy, Inventar und Attributen. Das Aktionssymbol wechselt abhängig von der Situation.
 - Vor dem Wurf folgt die Draufsicht, danach die schräge Perspektive. Ein Finger verschiebt die Karte. Zwei Finger zoomen, drehen oder neigen sie durch paralleles Wischen. Doppeltippen auf freie Karte zoomt. **ISO** zentriert die Spielfigur, **OBEN** zeigt die Übersicht.
 - Das Zahnrad auf der Karte öffnet die Karteneinstellungen mit Ortsauswahl, Qualität, Feldnummern und automatischer Perspektive. Das Zahnrad der unteren Leiste öffnet die Spieloptionen. **2D** und **3D** wechseln die Ansicht derselben Partie.
-- V0.102 speichert wie V0.100 unter `rettigheim3d-v100-`. Beim ersten Aufruf im selben Browser und auf derselben Domain werden vorhandene Werte einmalig übernommen. Vorrang hat V0.008, danach folgen die erste V0.100-Fassung und die älteren Quellen der V0.008-Migration. Das Kopieren verändert die vorherigen Speicherschlüssel nicht. Eine Partie auf einem anderen Gerät wird nicht automatisch synchronisiert.
+- V0.103 speichert wie V0.100 unter `rettigheim3d-v100-`. Beim ersten Aufruf im selben Browser und auf derselben Domain werden vorhandene Werte einmalig übernommen. Vorrang hat V0.008, danach folgen die erste V0.100-Fassung und die älteren Quellen der V0.008-Migration. Das Kopieren verändert die vorherigen Speicherschlüssel nicht. Eine Partie auf einem anderen Gerät wird nicht automatisch synchronisiert.
+
+## Kartenausschnitt V0.103
+
+[Kontrollkarte in der Ausrichtung des Screenshots](zuschnitt.svg)
+
+Die farbigen Freihandlinien der 1099 × 1039 Pixel großen Vorlage wurden von Hand erfasst. Die Zuordnung zu Kartenlabor 06a über Kartenränder und Straßenverlauf ist näherungsweise. Der Zuschnitt folgt vollständigen 8-m-Zellen. Die Grenzen sind gestalterische Vorgaben. Die Ruinen und die Befestigung sind fiktiv.
+
+- **Rot** entfällt in den 3D-Daten. Der Generator schneidet vier Straßenschichten, Gelände, vollständige Gebäude samt Fassaden, Vegetation und Ausstattung zu. Die Bodentexturen behalten die ursprünglichen UV-Koordinaten. Außerhalb des Ausschnitts werden die Bilddaten geleert. Die früheren Karten und das optionale 2D-Brett bleiben erhalten.
+- **Gelb** ersetzt intakte Häuser, Gärten und Vegetation durch zwei Trümmerflächen mit acht Hausruinen und 984 Schutthaufen. Die südliche Markierung wurde bis zum Ortsrand außerhalb der Mauer erweitert, um die angeschnittene Häuserzeile zu erfassen. Alte Straßen bleiben sichtbar. Kein Spielweg und kein Feld liegen in diesen Zonen. Der kleinste Abstand zum Spielnetz beträgt rund 99 m.
+- **Blau** folgt der Vorlage mit lokalen Ausweichbögen um erhaltene Gebäude. Die Abweichung zur digitalisierten Linie beträgt bis zu rund 13 m. 1.030 geneigte Segmente folgen dem triangulierten Gelände. Die Felder der Stahlwand sind bis zu 4 m lang und 4 m hoch, darüber liegt ein 1,5 m hoher Drahtaufsatz. Pfosten und Diagonalstreben sind Geometrie, das Drahtgeflecht ist eine durchbrochene Shader-Fläche. Profilrippen und Rost werden im Shader erzeugt. Schatten sind vorberechnet.
+
+### Konflikt mit der Spielfeldverbindung
+
+Die Mauer kreuzt die Verbindung **460–016**. Die Felder **016 und 015** liegen außerhalb der Mauer im verbleibenden Kartenausschnitt. Hier bleibt ein rund 12,4 m breiter Durchlass. Das Spielnetz und die Bewegung wurden dafür nicht geändert. Die Straße endet hinter 015 am Kartenrand. Weitere sichtbare Straßen ohne Spielkante können an der Mauer enden.
+
+Die ursprünglichen Fluchtziele 005 (Auto), 106 (Hubschrauber) und 174 (Wald) bleiben innerhalb der Mauer. Die drei Ziele liegen rund 372, 291 und 139 m von ihr entfernt. Feld 631 bei der Waldkapelle bleibt rund 20 m entfernt. Die drei verankerten Gebäudemodelle sind erhalten. Die Mauer ist Kulisse und verändert weder Fluchtbedingungen noch den Verlauf der Endsequenzen.
+
+### Reproduktion
+
+Aus dem Ordner spiel/ mit Python, NumPy, Pillow und Shapely 2.1:
+
+```sh
+python -B tools/zone.py
+python -B tools/import_game.py
+python -B tools/verify_zone.py
+```
+
+Der erste Schritt erzeugt die zugehörigen Kartendaten in `zone/` und die Kontrollkarte. Das zweite Skript erzeugt die Spielseiten und passt den Renderer aus 06a für die gekürzten Daten an. `zone/environment.js` wird dabei überschrieben. Das Feldregister und die Modellnummern in `felder.md` beziehen sich weiterhin auf 06a vor dem Zuschnitt.
 
 ## Testumgebung
 
@@ -17,6 +45,7 @@ Im Hauptmenü **Test** auswählen. Die [Testsitzung](https://actionpudding.githu
 - **Freie Bewegung** erlaubt direkte Feldwahl für Ereignisse, Gebäude und Begegnungen. Für W6-Züge ausschalten. W20-Proben können automatisch gelingen.
 - Einzel- und Doppelkampf starten direkt ohne Prolog. Beim Doppelkampf die zweite Person über **um Hilfe bitten** einladen und die Unterstützung bestätigen.
 - Die Leiste **Test** im Spiel bietet Missionen, Logikprüfungen, Spielleiter-Editor und Enden I–IV. Im Editor lädt ein Feldtipp die Felddaten. **Feld ansehen** bewegt nur die Kamera. Die Anzeige nennt beim Öffnen unter anderem Auflösung, Kamerawinkel, Radius und sichtbare Felder.
+- Über **Test → 3D & Kamera** im laufenden Testspiel lassen sich Stahlmauer, Durchlass, Trümmer Süd und Trümmer West ansehen. Die Figur bleibt stehen.
 - Die Endvorschauen mit wählbarer NPC-Besetzung sind bereits vor der Charakterauswahl verfügbar. Sie überspringen die Missionsvoraussetzungen.
 
 ## Ausgangscode und Aufbau
@@ -33,7 +62,7 @@ Die [index.html im Stamm](https://github.com/actionpudding/rettigheim3d/blob/1de
 
 ## Kartenquellen und Lizenzen
 
-- [Kartenlabor 06a](../kartenlabor06a/README.md) mit 1.956 LoD2-Gebäuden, 200 Wegen und einem aus DGM1 abgeleiteten 8-m-Geländeraster. Der Spielgraph hat eigene Kanten und benutzt nur einen Teil der sichtbaren Straßen.
+- [Kartenlabor 06a](../kartenlabor06a/README.md) als Ausgangsdaten. V0.103 zeigt einen Ausschnitt mit 1.606 LoD2-Gebäuden, 164 OSM-Wegen und einem aus DGM1 abgeleiteten 8-m-Geländeraster. Der Spielgraph hat eigene Kanten und benutzt nur einen Teil der sichtbaren Straßen.
 - Datenquelle LGL, [www.lgl-bw.de](https://www.lgl-bw.de/), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), geändert und zugeschnitten. [© OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), einschließlich der abgeleiteten OSM-Geodaten. [Schätzungen und Aufbereitung](../kartenlabor06/README.md). [Babylon.js, Apache 2.0](../Babylon-License.md) und [Hinweise](../Babylon-NOTICE.md).
 - Spieltexte, Grafiken und Ton stammen aus V0.008. Die bereits in `spiel/media/` vorhandene SVG-Hintergrundkarte dient der Registrierung und der optionalen 2D-Ansicht. Bestehende Bildhinweise bleiben erhalten. Die Geodatenlizenzen gelten nicht automatisch für Spiel und Medien.
 

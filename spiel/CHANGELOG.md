@@ -1,3 +1,11 @@
+# V0.103 · Ortsgrenze und Trümmerzonen
+
+- 3D-Daten auf 1,279 km² reduziert. Der neue Ausschnitt enthält 1.606 intakte Gebäude. Die vorherigen Kartendateien bleiben unverändert.
+- Zwei unbespielbare Trümmerzonen, acht Ruinen und Schutt ergänzt. Die dem Gelände folgende Stahlwand trägt einen Maschendrahtaufsatz.
+- Offener Durchlass bei 460–016. [Kontrollkarte](zuschnitt.svg) und [Konfliktbeschreibung](README.md#konflikt-mit-der-spielfeldverbindung).
+- Fünf zusätzliche Instanzgruppen mit Entfernungsstufen. Vier Kameraziele im Testdialog ergänzt.
+- Spielregeln, 157 Lauffelder, 180 Verbindungen, Feldgrößen, Kameragesten und reguläre Speicherstände wie in V0.102.
+
 # V0.102 · Testumgebung
 
 - Testzugang von V0.008 im Hauptmenü wieder sichtbar. Die ursprünglichen Konfigurations- und Kampfabläufe, Logikprüfungen, Endvorschauen und der Spielleiter-Editor sind über den Testmodus erreichbar.

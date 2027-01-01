@@ -16,14 +16,14 @@ with sync_playwright() as pw:
  }""")
  assert old
  p.goto(sys.argv[1])
- assert 'V0.102' in p.title()
+ assert 'V0.103' in p.title()
  p.locator('#resume92').tap()
  p.wait_for_function("!!$('rtg3dFrame')?.contentWindow.__rettigheim",timeout=45000)
  print('loaded',p.evaluate("[players[0].name,players[0].pos]"))
  assert p.evaluate("players[0].name==='Mira'&&players[0].pos===12")
  frame=p.frame_locator('#rtg3dFrame')
  info=p.evaluate("$('rtg3dFrame').contentWindow.__rettigheim.inspect()")
- assert info['buildings']==1956 and info['roads']==200 and info['playerField']==12,info
+ assert info['buildings']==1606 and info['roads']==164 and info['playerField']==12,info
  assert p.evaluate("typeof RTGItemArt.graphic==='function'&&typeof rtgDiceDraw==='function'")
  frame.locator('#settingsBtn').tap()
  frame.locator('[data-quality=low]').tap()
