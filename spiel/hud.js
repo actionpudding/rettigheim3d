@@ -42,7 +42,24 @@ function createBoard({scene,engine,controls,wake,syncSize},pieces){
     const result=parent.RTG3D.selectField(+id);
     if(result?.message)notify(result.message);
   }
+  const picker=document.createElement('dialog');
+  picker.id='fieldPicker';
+  document.body.append(picker);
+  function choose(options){
+    picker.replaceChildren();
+    const title=document.createElement('strong');
+    title.textContent='Feld auswählen';
+    picker.append(title);
+    for(const entry of [...options,null]){
+      const button=document.createElement('button');
+      button.textContent=entry?String(entry.id).padStart(3,'0'):'Abbrechen';
+      button.onclick=()=>{picker.close();if(entry)selectField(entry.id)};
+      picker.append(button);
+    }
+    picker.showModal();
+  }
   function receiveState(s){
+    if(picker.open)picker.close();
     if(!s||!Array.isArray(s.actors))return;
     const reached=new Set(s.reachable),walls=new Map(s.walls);
     const fields=ids.map(id=>{
@@ -133,7 +150,7 @@ function createBoard({scene,engine,controls,wake,syncSize},pieces){
     if(now-m.start>=60000)finish();
   }
   function resume(){if((flat||covered)&&measure)finish();if(!flat&&!covered)pieces.refresh()}
-  return {scene,engine,receiveState,selectField,focus,overview,goToSite,tick:pieces.tick,draw,
+  return {scene,engine,choose,receiveState,selectField,focus,overview,goToSite,tick:pieces.tick,draw,
     get measuring(){return !!measure},get covered(){return covered||flat},
     setCovered(v){covered=!!v;resume()},setFlat(v){flat=!!v;resume()},
     setInset(px){
@@ -141,10 +158,10 @@ function createBoard({scene,engine,controls,wake,syncSize},pieces){
       inset=px;hud.style.setProperty('--inset',px+'px');
       pieces.setInset(px);
     },
-    inspect:()=>({version:'V0.100',map:'06a',ready:true,playerField:last?.pos,phase:last?.phase,
+    inspect:()=>({version:'V0.101',map:'06a',ready:true,playerField:last?.pos,phase:last?.phase,
       remaining:last?.remaining,actors:last?.actors.length,npcs:last?.actors.filter(a=>a.kind==='npc'),
       quality,covered,flat,reservedLeft:inset,follow:$('followToggle').checked,
       renderWidth:engine.getRenderWidth(),renderHeight:engine.getRenderHeight(),
-      buildings:+$('bCount').textContent,roads:+$('rCount').textContent,pose:pieces.pose,targets:pieces.targets}),
+      buildings:+$('bCount').textContent,roads:+$('rCount').textContent,pose:pieces.pose,markers:pieces.markers,targets:pieces.targets}),
     summary:()=>report};
 }

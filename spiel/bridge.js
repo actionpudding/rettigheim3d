@@ -35,3 +35,19 @@
     };
   };
 })();
+
+// The fallback SVG has a different coordinate system and its own painted lanes.
+for(const [id,width] of Object.entries(BOARD.svg)){
+  const field=document.getElementById('f'+id);
+  const circle=field.querySelector('circle');
+  const diameter=width*.775;
+  circle.style.setProperty('r',diameter*.44+'px','important');
+  circle.style.setProperty('stroke-width',diameter*.12+'px','important');
+  field.style.setProperty('--diameter',diameter+'px');
+  // Transparent input geometry, independent of the visible outline.
+  const pad=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  for(const [k,v] of Object.entries({x:-10,y:-10,width:20,height:20,fill:'transparent','pointer-events':'all'})){
+    pad.setAttribute(k,v);
+  }
+  field.append(pad);
+}

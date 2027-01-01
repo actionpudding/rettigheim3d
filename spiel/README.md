@@ -1,4 +1,4 @@
-# Rettigheim 3D · V0.100 auf Basis von V0.008
+# Rettigheim 3D · V0.101 auf Basis von V0.008
 
 [Spiel starten](https://actionpudding.github.io/rettigheim3d/spiel/) · [Änderungen](CHANGELOG.md) · [Testbericht](TESTS.md) · [Feldregister](felder.md) · [Skriptinventar](skripte.md)
 
@@ -7,7 +7,7 @@ Lokales Brettspiel für 1–5 Personen auf einem Gerät. Für Safari im Querform
 - Unten würfeln und eine grüne Nummer antippen. Der Pfeil schließt den Zug ab. Das Personensymbol öffnet die Charakterkarte mit Handy, Inventar und Attributen. Das Aktionssymbol wechselt abhängig von der Situation.
 - Vor dem Wurf folgt die Draufsicht, danach die schräge Perspektive. Ein Finger verschiebt die Karte. Zwei Finger zoomen, drehen oder neigen sie durch paralleles Wischen. Doppeltippen auf freie Karte zoomt. **ISO** zentriert die Spielfigur, **OBEN** zeigt die Übersicht.
 - Das Zahnrad auf der Karte öffnet die Karteneinstellungen mit Ortsauswahl, Qualität, Feldnummern und automatischer Perspektive. Das Zahnrad der unteren Leiste öffnet die Spieloptionen. **2D** und **3D** wechseln die Ansicht derselben Partie.
-- V0.100 speichert unter `rettigheim3d-v100-`. Beim ersten Aufruf im selben Browser und auf derselben Domain werden vorhandene Werte einmalig übernommen. Vorrang hat V0.008, danach folgen die erste V0.100-Fassung und die älteren Quellen der V0.008-Migration. Das Kopieren verändert die vorherigen Speicherschlüssel nicht. Eine Partie auf einem anderen Gerät wird nicht automatisch synchronisiert.
+- V0.101 speichert wie V0.100 unter `rettigheim3d-v100-`. Beim ersten Aufruf im selben Browser und auf derselben Domain werden vorhandene Werte einmalig übernommen. Vorrang hat V0.008, danach folgen die erste V0.100-Fassung und die älteren Quellen der V0.008-Migration. Das Kopieren verändert die vorherigen Speicherschlüssel nicht. Eine Partie auf einem anderen Gerät wird nicht automatisch synchronisiert.
 
 ## Ausgangscode und Aufbau
 
@@ -17,7 +17,7 @@ Die [index.html im Stamm](https://github.com/actionpudding/rettigheim3d/blob/1de
 
 - Die ursprünglichen Aktionen, Dialoge, Würfel, Regeln, Charakterkarte und die RTG3D-Schnittstelle laufen im Hauptdokument. Die Brücke in `bridge.js` ergänzt die Umschaltung auf das SVG-Brett und blendet Diagnoseknöpfe im normalen Spiel aus. Die ursprünglichen Vorschauen sind mit `?qa=1` erreichbar.
 - `world.html` leitet sich aus Kartenlabor 06a ab und enthält die Kartenbedienung aus V0.008. `hud.js` empfängt über `__rettigheim.receiveState` den vom Spiel bereitgestellten Zustand. Eingaben gehen über `RTG3D.selectField` zurück. Die Karte entscheidet nicht über Würfe, Kampf oder Missionen.
-- `view.js` verwendet die Kamerasteuerung und die Höhenabfrage von 06a. Figuren werden instanziert und entlang der Wegstützpunkte bewegt. Eine projizierte Zeichenebene zeigt Wege und Felder. Bei engen Abständen rücken Zielnummern auseinander. Kurze Linien führen zur ursprünglichen Position.
+- `view.js` verwendet die Kamerasteuerung und die Höhenabfrage von 06a. Figuren werden instanziert und entlang der Wegstützpunkte bewegt. Eine projizierte Zeichenebene zeigt Wege und Felder. Die Feldmitten bleiben auf ihren Straßenpunkten. Der Außendurchmesser beträgt 77,5 % der senkrecht zur projizierten Straßenlinie gemessenen Fahrbahnbreite ohne Gehwege. Bei drohender Überdeckung schrumpfen beide Kreise proportional. Für kleine Felder gilt ein separater Tippradius von 22 CSS-Pixeln. Bei fast gleich weit entfernten Zielen erscheint eine Auswahlliste.
 - Der Renderer nutzt die Detailstufen und Texturatlanten von 06a. Im Ruhezustand und bei verdeckter Karte pausiert er. Im Modus Auto wählt er auf Touch-Geräten mit gemeldeten höchstens vier logischen Kernen oder höchstens 4 GB Gerätespeicher den Sparmodus. Die Qualitätsstufe Hoch verwendet bis zu 1,5 Renderpixel je CSS-Pixel.
 - Für den Betrieb müssen die vorhandenen lokalen Medien und Kartenverzeichnisse erreichbar sein. Eine einzelne heruntergeladene HTML-Datei reicht dafür nicht aus. Die Originalregeln benötigen weiterhin das Browser-DOM.
 

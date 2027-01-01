@@ -1,3 +1,24 @@
+# Prüfbericht V0.101
+
+Chromium mit Touch-Emulation, 844 × 390 CSS-Pixel, SwiftShader. Für jeden Winkel wurden 101 logarithmisch verteilte Kameraradien von 28 bis 3000 einschließlich beider Grenzen geprüft. Der Test zeichnet die Feldebene mit den Babylon-Projektionsmatrizen und prüft die Kreisgeometrie. Er ist kein Pixelvergleich und kein Test auf einem physischen iPhone.
+
+| Ansicht (Neigung in Radiant) | Sichtbare Feldmessungen | Unter 75 % | Überlappungen |
+|---|---:|---:|---:|
+| Draufsicht (0,035) | 7.915 | 0 | 0 |
+| ISO (0,79) | 8.735 | 0 | 0 |
+| Maximale Neigung (1,12) | 10.213 | 133 | 0 |
+
+In Draufsicht und ISO betrug der Außendurchmesser 77,5 % der projizierten Fahrbahn. Bei maximaler Neigung hat Kollisionsfreiheit Vorrang. Über alle Messungen wurden sämtliche 157 Felder erfasst. Abweichung vom projizierten Mittelpunkt höchstens 0,001 CSS-Pixel. Die Einträge fields, paths und anchors stimmen mit Commit 6906bff überein.
+
+Auch Verschieben, Pinch-Zoom, W6 mit 15 Zielen, Gebäude, Fortsetzen, SMS, Abstimmung, W20-Werkzeugsuche, Nacht und Formatwechsel liefen ohne JavaScript-Fehler. Ein separater Zug in der SVG-Ansicht gelang.
+
+Aus dem Ordner spiel bei laufendem lokalem Server:
+
+```sh
+python -B tools/scale.py http://127.0.0.1:8071/spiel/
+python -B tools/smoke.py http://127.0.0.1:8071/spiel/
+```
+
 # Prüfbericht V0.100
 
 Lokale Tests mit Chromium, Playwright, mobiler Touch-Emulation und SwiftShader. Vergleichsquelle war die [unveränderte index.html V0.008](../index.html) im Stamm desselben Repositorys. Die Tests laufen in temporären Browserprofilen.
@@ -25,7 +46,7 @@ Lokale Tests mit Chromium, Playwright, mobiler Touch-Emulation und SwiftShader. 
 - Keine komplette Partie für jede Verzweigung. Die Tests setzen an einigen Stellen Position, Uhrzeit, Kontakte, Missionen, Würfelzufall oder Gegner. Nicht vollständig geprüft sind insbesondere alle Ereignisoptionen und NPC-Dialoge, Auto-Reparatur inklusive Schlüsselübergabe, sämtliche Mehrspielerentscheidungen, lange Kampfketten, alle Speicherzeitpunkte und die vollständige Wiedergabe der Enden aus regulären Partien.
 - Kein Test auf einem physischen iPhone oder mit Safari. Audiofreigabe, Sprachausgabe, Speichergrenzen, Safe Areas, langfristige Bildrate und Akkuverbrauch bleiben auf dem Gerät zu prüfen. Die Messung im Leerlauf ist kein FPS-Benchmark.
 - Die 3D-Karte zeigt Straßenpositionen. Für 17 Spielorte fehlt ein belastbarer Nachweis des konkreten Gebäudes. Die Zuordnung von 073 ist eine Annahme. Siehe [Feldregister](felder.md).
-- Bei großen Reichweiten und starkem Herauszoomen können Symbole, Figuren und Wege eng beieinanderliegen. Ziele werden bei Bedarf mit einer Verbindungslinie versetzt. Alternativ näher heranzoomen oder zur 2D-Ansicht wechseln. Bei niedriger Bildrate kann die Animation zwischen den 190-ms-Schritten des Originals verkürzt erscheinen.
+- Bei großen Reichweiten und starkem Herauszoomen können Symbole, Figuren und Wege eng beieinanderliegen. In V0.100 werden Ziele bei Bedarf mit einer Verbindungslinie versetzt. Alternativ näher heranzoomen oder zur 2D-Ansicht wechseln. Bei niedriger Bildrate kann die Animation zwischen den 190-ms-Schritten des Originals verkürzt erscheinen.
 - Das Originalbrett und die Dialoge bleiben Teil der Browserlaufzeit. Der 3D-Adapter ersetzt die Kartenanzeige, die gesamte alte DOM-Kopplung zu entfernen bleibt ein separates Refactoring.
 
 ## Reproduktion

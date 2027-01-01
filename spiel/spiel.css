@@ -16,3 +16,9 @@ html body.playing .map{position:relative!important;overflow:hidden}
  html body.playing #mobileButtons96 #roll{order:-1!important}
  html body.playing #mobilePanel96:not([hidden]){position:fixed;inset:5%;overflow:auto}
 }
+html body.flatBoard #board #fields .field>text:not(.symbol948c):not(.exitLabel1056){
+  font-size:calc(var(--diameter)*.41)!important;stroke:none!important;
+  transform:translateY(calc(var(--diameter)*.14 - 3px))
+}
+html body.flatBoard #board #fields .field .symbol948c{transform:translateY(-5px)}
+html body.flatBoard #board #route1027 path{stroke-width:2px!important}

@@ -1,6 +1,6 @@
 'use strict';
 // Own no rules, timers or random outcomes. Advance meshes on the lab's existing render loop.
-function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
+function createView({B,scene,camera,canvas,controls,roadHeight,wake}){
   const overlay=document.createElement('canvas');
   overlay.id='overlay';
   document.body.append(overlay);
@@ -15,8 +15,13 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
   const ctx=overlay.getContext('2d'), identity=B.Matrix.Identity();
   let state, hits=[], tap, dirty=true, previous=[], actors=new Map();
   const sources=new Map(), reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const point=([x,z])=>new B.Vector3(x,sampleHeight(x,z)+.45,z);
+  const point=([x,z])=>new B.Vector3(x,roadHeight(x,z),z);
   const positions=Object.fromEntries(Object.entries(BOARD.fields).map(([id,p])=>[id,point(p)]));
+  const profiles=Object.fromEntries(Object.entries(BOARD.profiles).map(([id,[w,dx,dz]])=>{
+    const [x,z]=BOARD.fields[id];
+    const along=(a,b)=>point([x+dx*a-dz*b,z+dz*a+dx*b]);
+    return [id,[along(0,-w/2),along(0,w/2),along(-1,0),along(1,0)]];
+  }));
   const roofs=Object.fromEntries(Object.entries(BOARD.anchors).map(([k,xyz])=>[k,new B.Vector3(...xyz)]));
   const links=Object.entries(BOARD.paths).map(([key,path])=>{
     const [a,b]=key.split('-').map(Number);
@@ -183,6 +188,7 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
       ctx.beginPath();
       for(const link of links){
         if(link.green!==green)continue;
+        if(green)ctx.beginPath();
         let begin=true;
         for(const p of link.path){
           const q=project(p);
@@ -191,17 +197,23 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
           else ctx.lineTo(q.x,q.y);
           begin=false;
         }
+        if(green){
+          const width=Math.min(6,radii.get(link.a)??6,radii.get(link.b)??6);
+          ctx.strokeStyle='#064a36';ctx.lineWidth=width;ctx.stroke();
+          ctx.strokeStyle='#73ff93';ctx.lineWidth=width*.66;ctx.stroke();
+        }
       }
-      ctx.strokeStyle=green?'#064a36':'#101d21a6';ctx.lineWidth=green?7:2.6;ctx.stroke();
-      ctx.strokeStyle=green?'#73ff93':'#ffedb99c';ctx.lineWidth=green?4:1;ctx.stroke();
+      if(!green){
+        const scale=Math.min(1,canvas.clientHeight/camera.radius*.43);
+        ctx.strokeStyle='#101d21a6';ctx.lineWidth=2.6*scale;ctx.stroke();
+        ctx.strokeStyle='#ffedb99c';ctx.lineWidth=scale;ctx.stroke();
+      }
     }
-    trace(false);
-    trace(true);
     hits=[];
     ctx.textAlign='center';ctx.textBaseline='middle';
     const showNumbers=document.getElementById('labelsToggle').checked;
-    const occupied=[];
-    // The projected figure occupies the center of the field. Reserve space for its feet.
+
+
     const filled=new Set(state.actors.map(p=>p.pos));
     if(state.phase!=='move'&&camera.radius<310&&roofs[state.pos]){
       const q=project(roofs[state.pos]),u=project(positions[state.pos]);
@@ -212,74 +224,72 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
       }
     }
     const moving=state.phase==='move';
-    const near=camera.radius<330&&!moving;
-    const names=[];
-    const priority=f=>f.id===state.pos?4:f.goal?3:f.npc||f.exit?2:f.kind!=='normal'?1:0;
-    const fields=state.fields.slice().sort((a,b)=>priority(b)-priority(a));
-    // Lay out goals before drawing. Lines cannot cover previously painted numbers.
-    const markers=[], reserved=[];
-    for(const f of fields){
+    const markers=[];
+    for(const f of state.fields){
       const p=project(positions[f.id]);
       if(!visible(p))continue;
-      const active=f.id===state.pos,green=f.goal&&!active,important=active||green||f.exit||f.npc;
-      let x=p.x,y=p.y+(filled.has(f.id)?24:0);
-      if(green){
-        const free=(u,v)=>reserved.every(q=>(q.x-u)**2+(q.y-v)**2>=33**2);
-        if(!free(x,y)){
-          // Search concentric rings, favouring the original field position.
-          search:for(let radius=5;radius<=300;radius+=5){
-            const count=Math.ceil(radius*1.25);
-            for(let k=0;k<count;k++){
-              const angle=k*2*Math.PI/count;
-              const u=p.x+radius*Math.cos(angle),v=p.y+radius*Math.sin(angle);
-              if(u<17||u>W-17||v<17||v>H-25||!free(u,v))continue;
-              x=u;y=v;break search;
-            }
-          }
-        }
-        ctx.strokeStyle='#78ffa0';ctx.lineWidth=2;ctx.beginPath();
-        ctx.moveTo(p.x,p.y);ctx.lineTo(x,y);ctx.stroke();
-      }
-      if(important)reserved.push({x,y});
-      if(active)reserved.push({x:p.x,y:p.y});
-      markers.push({f,x,y,active,green,important});
+      const [left,right,start,end]=profiles[f.id].map(project);
+      // Screen-normal separation of the two edges. The projected cross-section
+      // itself is generally oblique to the street, especially in ISO.
+      const dx=end.x-start.x,dy=end.y-start.y;
+      const width=Math.abs((right.x-left.x)*dy-(right.y-left.y)*dx)/Math.hypot(dx,dy);
+      if(!Number.isFinite(width)||width<=0)continue;
+      markers.push({id:f.id,x:p.x,y:p.y,width,radius:width*.775/2,
+        active:f.id===state.pos,goal:f.goal&&f.id!==state.pos,f});
     }
-    for(const {f,x,y,active,green,important} of markers){
-      const label=important||near&&!occupied.some(q=>Math.abs(q.x-x)<31&&Math.abs(q.y-y)<23);
-      if(!label&&(moving||!near&&priority(f)===0))continue;
-      const radius=label?(important?15:12):4;
-      const fill=green?'#70ffa0':active?'#ffda91':f.npc?'#f0aaff':f.exit?'#80ffdc':f.tint||'#f4e3bf';
-      ctx.fillStyle=fill;ctx.strokeStyle=active?'#fff5cd':'#122225';ctx.lineWidth=active?2.7:1.6;
-      ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
-      if(label){
-        occupied.push({x,y});
-        ctx.fillStyle='#13262a';ctx.font='800 '+(important?12:10)+'px system-ui';
-        if(showNumbers)ctx.fillText(String(f.id).padStart(3,'0'),x,y);
-        if(f.symbol&&!moving&&!filled.has(f.id)){
-          ctx.font='bold 13px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#17282a';
-          ctx.strokeText(f.symbol,x,y-radius-6);
-          ctx.fillStyle=fill;ctx.fillText(f.symbol,x,y-radius-6);
-        }
-        const title=f.wall?'Barrikade '+f.wall:f.npc?f.npc:f.exit?(f.exitName||'Flucht'):f.label;
-        if(title&&(!moving||f.npc)&&(active||f.wall||f.npc||f.exit||camera.radius<185&&f.kind==='building')){
-          names.push({title,x,y:y+radius+9});
-        }
+    // Only extreme foreshortening can bring distant ground points together.
+    // Shrink both circles proportionally without displacing either centre.
+    for(let i=0;i<markers.length;i++){
+      const a=markers[i];
+      for(let j=0;j<i;j++){
+        const b=markers[j],sum=a.radius+b.radius;
+        if(Math.abs(a.x-b.x)>=sum||Math.abs(a.y-b.y)>=sum)continue;
+        const ratio=Math.hypot(a.x-b.x,a.y-b.y)/sum;
+        if(ratio<1){a.radius*=ratio;b.radius*=ratio}
       }
-      if(label||state.free)hits.push({x,y,id:f.id,goal:green});
     }
-    ctx.font='bold 11px system-ui';
-    for(const {title,x,y} of names){
-      const width=Math.min(138,ctx.measureText(title).width);
-      if(occupied.some(q=>Math.abs(q.x-x)<width/2+(q.half||14)&&Math.abs(q.y-y)<20))continue;
-      ctx.strokeStyle='#101e22';ctx.lineWidth=3.5;ctx.strokeText(title,x,y,138);
-      ctx.fillStyle='#fff5d5';ctx.fillText(title,x,y,138);
-      occupied.push({x,y,half:width/2+4});
+    const radii=new Map(markers.map(m=>[m.id,m.radius]));
+    trace(false);
+    trace(true);
+    const priority=m=>m.active?4:m.goal?3:m.f.npc||m.f.exit?2:m.f.kind!=='normal'?1:0;
+    markers.sort((a,b)=>priority(b)-priority(a));
+    const boxes=[];
+    function caption(text,x,y,size,color){
+      ctx.font='bold '+size+'px system-ui';
+      const w=Math.min(138,ctx.measureText(text).width)/2+3,h=size/2+2;
+      if(x<w||y<h||x+w>W||y+h>H||
+        boxes.some(b=>Math.abs(x-b.x)<w+b.w&&Math.abs(y-b.y)<h+b.h)||
+        markers.some(m=>Math.abs(x-m.x)<w+m.radius&&Math.abs(y-m.y)<h+m.radius))return;
+      const box={x,y,w,h};
+      boxes.push(box);
+      ctx.strokeStyle='#101e22';ctx.lineWidth=3;ctx.strokeText(text,x,y,138);
+      ctx.fillStyle=color;ctx.fillText(text,x,y,138);
+      return box;
+    }
+    for(const {f,x,y,radius,active,goal,width} of markers){
+      const fill=goal?'#70ffa0':active?'#ffda91':f.npc?'#f0aaff':f.exit?'#80ffdc':f.tint||'#f4e3bf';
+      const edge=Math.min(radius*.14,2);
+      ctx.beginPath();ctx.arc(x,y,radius-edge/2,0,Math.PI*2);
+      ctx.fillStyle=fill;ctx.fill();
+      ctx.strokeStyle=active?'#fff5cd':'#122225';ctx.lineWidth=edge;ctx.stroke();
+      let captionBox;
+      const number=String(f.id).padStart(3,'0');
+      if(showNumbers&&radius>=10){
+        ctx.fillStyle='#13262a';ctx.font='800 '+Math.min(18,radius*.83)+'px system-ui';
+        ctx.fillText(number,x,y,radius*1.6);
+      }else if(showNumbers&&(active||goal||radius>=3)){
+        captionBox=caption(number,x,y-radius-10,10,goal?'#70ffa0':'#fff5d5');
+      }
+      if(f.symbol&&!moving&&!filled.has(f.id)&&radius>=10)caption(f.symbol,x,y-radius-11,13,fill);
+      const title=f.wall?'Barrikade '+f.wall:f.npc|| (f.exit?(f.exitName||'Flucht'):f.label);
+      if(title&&(!moving||f.npc)&&(active||f.wall||f.npc||f.exit||camera.radius<185&&f.kind==='building')){
+        caption(title,x,y+radius+10,11,'#fff5d5');
+      }
+      hits.push({x,y,id:f.id,goal,radius,width,captionBox});
     }
     for(const a of actors.values()){
       const q=project(a.mesh.position);
       if(!visible(q)||moving&&!a.active&&!a.enemy)continue;
-      ctx.strokeStyle=a.enemy?'#ff543c':a.npc?'#deb567':a.active?'#fff6bb':'#fff';ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(q.x,q.y,10,0,Math.PI*2);ctx.stroke();
       if(a.flashlight&&state.light==='night'){
         ctx.fillStyle='#ffdf8655';ctx.beginPath();ctx.moveTo(q.x,q.y);
         ctx.arc(q.x,q.y,37,-1.2,-.55);ctx.fill();
@@ -294,8 +304,19 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
     if(!tap||tap.pointerId!==e.pointerId||e.timeStamp-tap.timeStamp>350)return;
     tap=null;
     const distance=p=>Math.hypot(p.x-e.clientX,p.y-e.clientY);
-    const target=hits.filter(p=>distance(p)<22).sort((a,b)=>distance(a)-distance(b))[0];
+    const candidates=hits.filter(p=>distance(p)<=Math.max(22,p.radius));
+    const direct=candidates.find(p=>distance(p)<=p.radius)||hits.find(({captionBox:b})=>
+      b&&Math.abs(e.clientX-b.x)<b.w&&Math.abs(e.clientY-b.y)<b.h);
+    const valid=candidates.filter(p=>state.free||state.phase!=='move'||p.goal);
+    valid.sort((a,b)=>distance(a)-distance(b));
+    // A precise hit wins. Never guess between near-equidistant move targets.
+    if(!direct&&valid.length>1&&distance(valid[1])-distance(valid[0])<3){
+      controls.cancel();
+      window.__rettigheim.choose(valid);
+      return;
+    }
+    const target=direct||valid[0];
     if(target){controls.cancel();window.__rettigheim.selectField(target.id)}
   });
-  return {sync,tick,draw,focus,setInset(px){inset=px;if(state?.follow){pendingFocus=true;wake()}},refresh(){dirty=true;wake()},get targets(){return hits.filter(p=>p.goal)},get pose(){return controls.state()}};
+  return {sync,tick,draw,focus,setInset(px){inset=px;if(state?.follow){pendingFocus=true;wake()}},refresh(){dirty=true;wake()},get markers(){return hits.slice()},get targets(){return hits.filter(p=>p.goal)},get pose(){return controls.state()}};
 }

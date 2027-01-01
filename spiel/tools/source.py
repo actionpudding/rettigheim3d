@@ -16,7 +16,7 @@ with sync_playwright() as pw:
  }""")
  assert old
  p.goto(sys.argv[1])
- assert 'V0.100' in p.title()
+ assert 'V0.101' in p.title()
  p.locator('#resume92').tap()
  p.wait_for_function("!!$('rtg3dFrame')?.contentWindow.__rettigheim",timeout=45000)
  print('loaded',p.evaluate("[players[0].name,players[0].pos]"))

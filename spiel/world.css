@@ -32,3 +32,7 @@
  #mapHud .toast{bottom:130px}
  #mapHud .brand{max-width:120px}
 }
+#fieldPicker{max-width:min(420px,85vw);max-height:70vh;overflow:auto;touch-action:pan-y;color:#fff4db;background:#212427;border:1px solid #927952;border-radius:12px}
+#fieldPicker strong{display:block;margin-bottom:10px}
+#fieldPicker button{min-width:48px;min-height:44px;margin:3px}
+#fieldPicker::backdrop{background:#10161888}

@@ -1,6 +1,6 @@
 # Skriptreihenfolge der Ausgangsdatei V0.008
 
-Quellzeilen und SHA-256 beziehen sich auf die unveränderte index.html im Stamm. Block 3 migriert Speicherstände. Der letzte Block lädt in V0.100 das Spielbrett aus world.html. Der komprimierte Karteninhalt ist kein ausführbares Skript.
+Quellzeilen und SHA-256 beziehen sich auf die unveränderte index.html im Stamm. Block 3 migriert Speicherstände. Der letzte Block lädt in V0.101 das Spielbrett aus world.html. Der komprimierte Karteninhalt ist kein ausführbares Skript.
 
 ## 1 · Zeile 500
 

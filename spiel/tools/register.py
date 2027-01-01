@@ -42,6 +42,34 @@ for k,d in edges.items():
     paths[k]=p
 print(len(fields),len(paths))
 roads=[(LineString(ways[w['id']]),w['tags'].get('name',w['tags']['highway'])) for w in osm if 'highway' in w.get('tags',{}) and w['id'] in ways]
+# Match the 06a carriageway buffer (06/prepare.py), before curbs and sidewalks.
+def width(tags):
+    try:
+        w=float(tags.get('width',0))
+        if 1<=w<=25:
+            return w
+    except ValueError:
+        pass
+    return dict(primary=8,secondary=7,tertiary=6,residential=5.5,unclassified=5.5,
+                living_street=4.5,service=3.3,track=2.5,cycleway=2,footway=1.6,
+                path=1.4,steps=1.5,pedestrian=4).get(tags['highway'],4)
+
+segments=[]
+for w in osm:
+    if w['type']!='way' or 'highway' not in w.get('tags',{}) or w['id'] not in ways:continue
+    pts=ways[w['id']]
+    for a,b in zip(pts,pts[1:]):
+        if np.linalg.norm(a-b)>0:
+            segments.append((LineString([a,b]),width(w['tags']),(b-a)/np.linalg.norm(b-a)))
+from shapely import STRtree
+index=STRtree([r[0] for r in segments])
+profiles={}
+for key,xy in fields.items():
+    pt=Point(xy)
+    # At shared junctions the wider through lane determines the visible surface.
+    candidates=[segments[j] for j in index.query(pt.buffer(.05)) if segments[j][0].distance(pt)<.05]
+    line,w,(dx,dz)=max(candidates,key=lambda r:(r[1],-r[0].distance(pt)))
+    profiles[key]=[w,round(float(dx),7),round(float(dz),7)]
 names={i['id']:i.get('name') for i in json.loads(Path('tools/places.json').read_text())}
 rows=['# Feldregister','', 'Nächstgelegene OSM-Wegachse, kein Adressnachweis. Abstände über 8 m sind mit * gekennzeichnet. Die Namen der Spielorte stammen aus dem Spiel.','', '| Feld | Spielort | X / Z (m) | nächste Achse | Abstand (m) |','|---|---|---|---|---|']
 for i,(x,z) in fields.items():
@@ -85,6 +113,15 @@ for i,name in names.items():
     if i==37:status='OSM Trödelkeller (132833372) liegt an anderer Stelle'
     if i==106:status='Festplatz, kein eindeutiges Einzelgebäude'
     ambiguous.append(f'| {i:03} | {name} | {index+1} | {d:.1f} | {status} |')
+# The optional SVG has its own two road classes in drawing units.
+flat=[(LineString(points(p)),float(w)) for p,w in re.findall(
+    r'<polyline points="([^"]+)"[^>]*stroke="#f1e4c4" stroke-width="([^"]+)"',bg)]
+assert flat
+svg={}
+for i,xy in coords.items():
+    d,negative=min((line.distance(Point(xy)),-width) for line,width in flat)
+    svg[i]=-negative
+print('SVG max offset',max(min(line.distance(Point(xy)) for line,_ in flat) for xy in coords.values()))
 print('building anchors',anchors)
 Path('felder.md').write_text('\n'.join(rows+ambiguous)+'\n')
-Path('board.js').write_text('const BOARD='+json.dumps(dict(fields=fields,paths=paths,anchors=anchors),separators=(',',':'))+';\n')
+Path('board.js').write_text('const BOARD='+json.dumps(dict(fields=fields,paths=paths,anchors=anchors,profiles=profiles,svg=svg),separators=(',',':'))+';\n')

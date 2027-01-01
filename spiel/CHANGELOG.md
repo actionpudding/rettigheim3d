@@ -1,3 +1,11 @@
+# V0.101 · Lauffelder
+
+- Für alle 157 Felder Fahrbahnbreite und Straßenrichtung aus den Kartendaten ergänzt. An gemeinsamen Knoten gilt die breiteste passende Fahrbahn.
+- In 3D beide Straßenränder mit Geländehöhe projiziert und den Rand ins Feldmaß eingerechnet. In 2D orientiert sich die Größe an der gezeichneten SVG-Fahrbahn.
+- Grüne Ziele und Wege ohne Größenbonus. Feldmitten bleiben auch bei Figuren und engen Abständen fest. Beschriftungen werden bei Platzmangel ausgeblendet.
+- Berührungsflächen von der Zeichnung getrennt. In 3D haben direkte Treffer Vorrang. Bei weniger als drei Pixeln Distanzunterschied zwischen indirekten Treffern öffnet sich die Feldauswahl.
+- Spielregeln und Speicherbereich von V0.100 beibehalten.
+
 # V0.100 · Spiel auf Basis von V0.008
 
 - Neue Ausgangsdatei ist die [index.html im Hauptverzeichnis](../index.html) von actionpudding/rettigheim3d. Der Pfad `spiel/index.html` ersetzt die erste V0.100-Fassung. Diese ist über [Commit 1ded180](https://github.com/actionpudding/rettigheim3d/tree/1ded180c562b3d156226717e1a792d20d9a9abbb/spiel) weiterhin abrufbar.
