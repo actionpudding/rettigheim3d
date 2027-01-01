@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="icon" href="data:,"><title>Rettigheim 3D – Kartenlabor 06</title>
+<style>
+:root{color-scheme:dark;--panel:rgba(22,31,29,.92);--line:#b3c5aa32;--ink:#f3f1e7;--muted:#a6b0a3;--accent:#d9b47b}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#1a2420;color:var(--ink);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.panel{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 6px 26px #0005;padding:12px;backdrop-filter:blur(8px)}
+h1{font-size:18px;margin:0 0 3px;letter-spacing:.03em}small,.muted{color:var(--muted);font-size:12px}.accent{color:var(--accent)}
+#status{max-width:330px;font-size:12px;margin:7px 0 0;color:#d7e1d4}
+#stats{display:flex;gap:14px;min-width:145px}#stats strong{display:block;font-size:19px;color:var(--accent)}#stats small{white-space:nowrap}
+.controls{display:flex;align-items:center}
+button,.file{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;background:#313d35;color:var(--ink);border:1px solid #8b9b832c;border-radius:8px;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer;padding:0 12px;touch-action:manipulation}button:active,.file:active{background:#626c54}button:focus-visible,.file:focus-within{outline:2px solid #e6ba73}button:disabled{opacity:.45;cursor:default}.primary{background:#cfaa72;color:#182019;border-color:#e4bd7d}.active{border-color:var(--accent);color:var(--accent)}.icon{font-size:19px;padding:0 10px}
+a{color:inherit;text-underline-offset:2px}
+body{height:100dvh;position:relative}
+canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.top .panel{pointer-events:none}
+#reset{font-size:22px}
+#fatal{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:#18251f;padding:30px;z-index:4}
+#fatal[hidden],#info[hidden]{display:none}
+#dock{
+ position:absolute;bottom:max(5px,env(safe-area-inset-bottom));
+ left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
+ top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;
+ gap:6px;align-items:center;justify-content:flex-end;pointer-events:none;
+}
+#dock>*{flex:none}
+#dock .controls{width:fit-content;max-width:100%;
+ justify-content:center;flex-wrap:wrap;gap:4px;padding:5px}
+#attrib{pointer-events:auto;font-size:10px;text-align:center;line-height:1.45;
+ background:#12211ddd;color:#ecf0e5;padding:2px 7px;border-radius:6px}
+#compass{align-self:flex-end;margin-right:6px;border:1px solid #d5e0d54e;
+ background:#17201bdc;border-radius:50%;width:46px;height:46px;display:grid;place-items:center}
+#needle{color:#d9b47b;font-size:25px;line-height:1;text-align:center}
+#needle span{display:block;font-size:10px}
+#dock #info{overflow:auto;flex:0 1 auto;min-height:0;max-width:min(400px,100%);font-size:13px;
+ background:#16201ef7;z-index:3;overscroll-behavior:contain}
+#info h2{margin:0 0 8px;font-size:16px}
+#info p{margin:7px 0}
+#info button{margin:3px 4px 3px 0}
+#info:not([hidden])+#compass{display:none}
+@media(max-height:500px),(max-width:620px){
+ .panel{padding:9px;backdrop-filter:none}
+ .controls button{padding:0 7px;font-size:13px}
+ h1{font-size:16px}
+ #stats{gap:9px;min-width:auto}
+ #stats strong{font-size:16px}
+ #status{max-width:210px}
+}
+@media(max-width:500px){
+ #dock .controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:328px}
+ .controls button{padding:0 2px}
+ .top{gap:4px;left:8px;right:8px}
+ #stats small{font-size:10px}
+}
+@media(max-width:350px){.controls button{font-size:12px}h1{font-size:14px}#stats{gap:5px}}
+</style></head>
+<body>
+<canvas id="world" aria-label="Interaktive dreidimensionale Karte von Rettigheim"></canvas>
+<header class="top">
+<div class="panel"><h1>RETTIGHEIM <span class="accent">3D</span></h1><small>Kartenlabor · 06</small><p id="status" role="status">3D-Welt wird aufgebaut …</p></div>
+<div class="panel" id="stats"><div><strong id="bCount">0</strong><small>Gebäude</small></div><div><strong id="rCount">0</strong><small>Wege</small></div><div><strong id="fps">–</strong><small>FPS</small></div></div>
+</header>
+<div id="dock">
+<section class="panel" id="info" hidden><h2>Kartendaten</h2>
+<p id="source"></p>
+<p>LoD2 · Wände und Dächer aus CityGML. DGM1 · 8-m-Mittelwerte. Fassaden, Fenster, Türen, Turmuhr, Farben und Materialien sind geschätzt und nicht amtlich. In der Ebenenansicht werden Gebäude auf Null verschoben.</p>
+<p>Straßenachsen und Landnutzung aus OpenStreetMap. Gärten, Höfe, Einfahrten, Vegetation, Gehwege und Laternen sind teilweise oder vollständig geschätzt. Keine Flurstücksgrenzen. Ein Finger verschiebt die Karte. Zwei Finger zoomen und drehen. Beide Finger parallel nach oben oder unten bewegen, um die Ansicht zu neigen. Doppeltippen zoomt zum Ziel. ↺ stellt die Startansicht wieder her.</p>
+<button id="church">St. Nikolaus</button> <button id="low">Sparmodus: aus</button> <a href="README.md">Quellen und Bearbeitung</a>
+</section>
+<div id="compass" aria-hidden="true"><div id="needle">▲<span>N</span></div></div>
+<div class="panel controls">
+<button id="iso" class="active" aria-label="Isometrische Ansicht">3D</button><button id="top">Karte</button>
+<button id="reset" title="Startansicht" aria-label="Kamera zurücksetzen">↺</button><button id="plus" class="icon" aria-label="Heranzoomen">+</button><button id="minus" class="icon" aria-label="Herauszoomen">−</button>
+<button id="relief" class="active" aria-label="Geländerelief umschalten">Relief</button><button id="clock" aria-label="Tag Nacht wechseln">☀ Tag</button>
+<button id="details" aria-expanded="false">Daten</button>
+</div>
+
+
+<div id="attrib">Datenquelle: LGL, <a href="https://www.lgl-bw.de/">www.lgl-bw.de</a>, <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a> (geändert) · <a href="https://www.openstreetmap.org/copyright">© OSM-Mitwirkende · ODbL</a></div>
+</div>
+<div id="fatal" hidden><div><h2>3D-Karte nicht verfügbar</h2><p id="fatalText"></p><a href="../">Zum bisherigen Spiel</a></div></div>
+<script src="landscape.js"></script><script src="materials.js"></script><script src="camera.js"></script><script src="../babylon.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);let B=window.BABYLON;
+function fatal(s){$("fatalText").textContent=s;$("fatal").hidden=false}
+let canvas=$("world");const V=(x,y,z)=>new B.Vector3(x,y,z), C=h=>B.Color3.FromHexString(h);
+let engine,scene;
+try{engine=new B.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,powerPreference:"high-performance"},false);scene=new B.Scene(engine);}catch(e){
+
+fatal("Babylon.js benötigt WebGL. Bitte WebGL aktivieren und neu laden.");return}
+scene.clearColor=new B.Color4(.11,.15,.13,1); scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.00035;scene.fogColor=C("#27362f");
+const camera=new B.ArcRotateCamera("orbit",-Math.PI/4,.91,125,V(0,0,0),scene);
+// Only camera.js owns input. Keep ArcRotateCamera for its view matrix.
+camera.detachControl();
+camera.inputs.clear();
+camera.fovMode=B.Camera.FOVMODE_VERTICAL_FIXED;
+camera.inertia=0;
+camera.minZ=.5;
+camera.upperRadiusLimit=6000;
+const controls=mapControls(canvas,camera,sampleHeight,wake);
+const hemi=new B.HemisphericLight("sky",V(0,1,0),scene);hemi.intensity=.7;hemi.groundColor=C("#48584b");
+const sun=new B.DirectionalLight("sun",V(-.65,-1,.45),scene);sun.intensity=.78;
+
+let relief=true, landscape;
+
+const RELIEF_DATA={nx:250,nz:250,minX:-996,maxX:996,minZ:-996,maxZ:996};
+let appearance, model, count, wallCount;
+async function loadModel(){
+ const response=await fetch("../kartenlabor03/rettigheim.bin");
+ if(!response.ok)throw Error("LGL-Modell fehlt");
+ const buffer=await response.arrayBuffer();
+ const header=new Uint32Array(buffer,0,3);
+ [count,wallCount]=header;
+ if(!count||!wallCount||!header[2]||buffer.byteLength!==12+4*(62500+10*(wallCount+header[2])))throw Error("Modelldatei beschädigt");
+ RELIEF_DATA.elevation=new Float32Array(buffer,12,62500);
+ model=new Float32Array(buffer,12+62500*4);
+ appearance=await loadAppearance(B,scene,model.length/10,wake);
+ appearance.shader.setFloat("nightMode",night?1:0);
+}
+function makeBuildings(){
+ for(let i=0;i<model.length;i+=10){
+  const roof=i>=wallCount*10;
+  const o=getBatch(roof?"roof":"wall");
+  const base=relief?0:model[i], start=o.p.length/3;
+  for(let j=i+1;j<i+10;j+=3)o.p.push(model[j],model[j+1]-base,model[j+2]);
+  o.i.push(start,start+1,start+2);
+ }
+}
+const HEIGHT_REF=140;
+function sampleHeight(x,z){
+ if(!RELIEF_DATA.elevation||!relief)return 0;
+ const d=RELIEF_DATA, u=Math.max(0,Math.min(d.nx-1,(x-d.minX)/(d.maxX-d.minX)*(d.nx-1))),v=Math.max(0,Math.min(d.nz-1,(z-d.minZ)/(d.maxZ-d.minZ)*(d.nz-1)));
+ const i=Math.min(d.nx-2,Math.floor(u)),j=Math.min(d.nz-2,Math.floor(v)),a=u-i,b=v-j,e=d.elevation;
+ return (e[j*d.nx+i]*(1-a)+e[j*d.nx+i+1]*a)*(1-b)+(e[(j+1)*d.nx+i]*(1-a)+e[(j+1)*d.nx+i+1]*a)*b-HEIGHT_REF;
+}
+let meshes=[],batch=new Map(),dataset=false,world={span:100,target:V(0,0,0)},night=false,low=false;
+function addMesh(m){meshes.push(m);m.isPickable=false}
+
+function clear(){for(const m of meshes)m.dispose();meshes=[];batch.clear()}
+function getBatch(key){if(!batch.has(key))batch.set(key,{p:[],i:[]});return batch.get(key)}
+
+function flush(){
+ for(const [key,o] of batch){
+  if(!o.i.length)continue;
+  const normals=[];
+  B.VertexData.ComputeNormals(o.p,o.i,normals);
+  const data=new B.VertexData();
+  data.positions=o.p;
+  data.indices=o.i;
+  data.normals=normals;
+
+  appearance.bind(data,key==="roof"?wallCount*3:0);
+  const m=new B.Mesh(key,scene);
+  data.applyToMesh(m);
+  m.material=appearance.shader;
+  m.freezeWorldMatrix();
+  addMesh(m);
+ }
+ batch.clear();
+}
+
+function updateWorld(span,buildings,roads,title,text){flush();world={span:span,target:V(0,sampleHeight(0,0),0)};camera.upperRadiusLimit=span*3;camera.maxZ=span*8;scene.fogDensity=0.16/span;setView(false);$("bCount").textContent=buildings;$("rCount").textContent=roads;$("status").textContent=title;$("source").textContent=text}
+function setView(top,animate=false){
+ controls.cancel();
+ const aspect=Math.max(.5,canvas.clientWidth/Math.max(1,canvas.clientHeight));
+ const f=Math.min(camera.fov,2*Math.atan(Math.tan(camera.fov/2)*aspect));
+ const view={x:0,z:0,alpha:top?-Math.PI/2:-Math.PI/4,beta:top?.035:.94,
+   radius:world.span*(top?.53:.155)/Math.tan(f/2)};
+ if(animate) controls.fly(view);
+ else controls.apply(view);
+}
+function showMap(){
+ clear();
+ makeBuildings();
+ landscape.build(RELIEF_DATA.elevation,relief,addMesh);
+ landscape.mode(night);
+ dataset=true;
+ updateWorld((49.250-49.232)*110980,count,306,relief?"LoD2 · DGM1":"LoD2 · Eben",
+   "Rettigheim · 2 × 2 km · ALKIS-Stand April 2025");
+}
+$("relief").onclick=()=>{relief=!relief;$("relief").classList.toggle("active",relief);$("relief").textContent=relief?"Relief":"Eben";if(dataset){
+ const saved=controls.state();
+ showMap();
+ controls.apply(saved);
+}};
+$("iso").onclick=$("reset").onclick=()=>setView(false,true);
+$("top").onclick=()=>setView(true,true);
+$("plus").onclick=()=>controls.zoom(.75);
+$("minus").onclick=()=>controls.zoom(4/3);
+$("church").onclick=()=>{
+ if(!dataset)return;
+ $("details").click();
+ controls.cancel();
+ controls.fly({x:-36,z:-51,alpha:-.85,beta:1.09,radius:80});
+};
+$("clock").onclick=()=>{night=!night;landscape?.mode(night);appearance?.shader.setFloat("nightMode",night?1:0);hemi.intensity=night?.28:.7;hemi.diffuse=C(night?"#758ba8":"#ffffff");sun.intensity=night?.24:0.78;scene.clearColor=night?new B.Color4(.035,.06,.10,1):new B.Color4(.11,.15,.13,1);scene.fogColor=C(night?"#131d2b":"#27362f");$("clock").textContent=night?"☾ Nacht":"☀ Tag"};
+$("details").onclick=()=>{$("info").hidden=!$("info").hidden;$("details").setAttribute("aria-expanded",String(!$("info").hidden))};
+$("low").onclick=()=>{
+ low=!low;
+ syncSize();
+ $("low").textContent="Sparmodus: "+(low?"an":"aus");
+};
+let last=0, awakeUntil=0;
+function wake(){awakeUntil=performance.now()+900}
+for(const event of ["pointerdown","pointermove","pointerup","wheel","keydown","click","resize","pageshow","focus"])window.addEventListener(event,wake);
+// Safari can finish layout after orientationchange or a toolbar resize.
+let lastWidth=0,lastHeight=0, sizeFrame=0;
+function syncSize(){
+ const rect=canvas.getBoundingClientRect();
+ if(!rect.width || !rect.height)return;
+ const scale=low?2/3:1;
+ const width=Math.max(1,Math.round(rect.width*scale));
+ const height=Math.max(1,Math.round(rect.height*scale));
+ if(rect.width!==lastWidth || rect.height!==lastHeight)controls.cancel();
+ lastWidth=rect.width;
+ lastHeight=rect.height;
+ engine.setSize(width,height);
+ camera.getProjectionMatrix(true);
+ wake();
+}
+function queueSize(){
+ cancelAnimationFrame(sizeFrame);
+ sizeFrame=requestAnimationFrame(syncSize);
+}
+for(const event of ["resize","orientationchange","pageshow"])window.addEventListener(event,queueSize);
+window.visualViewport?.addEventListener("resize",queueSize);
+if(window.ResizeObserver)new ResizeObserver(queueSize).observe(canvas);
+syncSize();
+canvas.addEventListener("webglcontextrestored",wake);
+scene.onNewMeshAddedObservable.add(wake);
+scene.onBeforeRenderObservable.add(()=>{
+ if(dataset)landscape.update(camera,low,night);
+});
+engine.runRenderLoop(()=>{
+ if(performance.now()>awakeUntil){$("fps").textContent="–";return}
+ controls.tick();
+ scene.render();
+ $("needle").style.transform="rotate("+(-camera.alpha*180/Math.PI-90)+"deg)";
+ $("iso").classList.toggle("active",camera.beta>.05);
+ $("top").classList.toggle("active",camera.beta<=.05);
+ if(performance.now()-last>700){
+   $("fps").textContent=Math.round(engine.getFps());
+   last=performance.now();
+ }
+});
+Promise.all([loadModel(),loadLandscape(B,scene,wake)]).then(([,loaded])=>{
+ landscape=loaded;
+ showMap();
+ wake();
+ scene.executeWhenReady(wake);
+}).catch(e=>fatal(e.message));
+})();
+</script></body></html>
