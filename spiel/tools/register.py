@@ -4,9 +4,11 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point
-from base64 import b64decode
 source=Path(sys.argv[1]).read_text()
-bg=next(s for s in (b64decode(a).decode() for a in re.findall('data:image/svg\\+xml;base64,([A-Za-z0-9+/=]+)',source)) if '1536' in s)
+# V0.008 omits the SVG backdrop. Use the already georeferenced local
+# artwork only for registration. The field graph comes from ../index.html.
+bg=Path('media/6e86de26b2a58129b775.svg').read_text()
+assert 'Rettigheim 3D – V0.008' in source
 def points(s):
     return np.array([float(i) for i in re.findall(r'-?\d+(?:\.\d+)?',s)]).reshape(-1,2)
 shapes=[points(s) for s in re.findall('<polygon points="([^"]+)',bg)]

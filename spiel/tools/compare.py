@@ -1,4 +1,4 @@
-"""Run both local HTTP servers first. Synthetic cases in disposable browser contexts only."""
+"""Pass URLs of the V0.008 root and spiel/. Synthetic cases in disposable browser contexts only."""
 from playwright.sync_api import sync_playwright
 import json,sys
 from pathlib import Path
@@ -14,10 +14,7 @@ TEST="""() => {
  check('dice',p.a.map((_,i)=>Array.from({length:20},(_,w)=>probe49(p,i,w+1,14))));
  check('clock',[0,1,16,24,32,maxRounds1055()].map(i=>clockLabel1065a(i)));
  window.alert=s=>check('logic',s.split('Zombie-Zielwert')[0]);
- // The stock diagnostic calls Array.every on a Set. Adapt only that diagnostic.
- for(const n of nodes)n.adj.every=fn=>[...n.adj].every(fn);
  document.querySelectorAll('button').forEach(b=>{if(b.textContent==='Logiktests V1.066')b.click()});
- for(const n of nodes)delete n.adj.every;
  zombies=[];
  check('routes',[1,2,3,4,5,6].map(n=>{
    phase='move';remaining=n;render();

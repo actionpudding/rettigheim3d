@@ -1,0 +1,34 @@
+/* Retain the 06a scene controls for programmatic use, display the V0.008 controls. */
+.top,#dock{display:none!important}
+#overlay{position:absolute;inset:0;pointer-events:none}
+#mapHud{position:absolute;inset:0;z-index:3;pointer-events:none}
+#mapHud .brand,#mapHud .map-player,#mapHud .metric{pointer-events:none}
+#mapHud .panel,#mapHud button,#mapHud a{pointer-events:auto}
+#mapHud .panel{top:7px;right:7px;max-height:calc(100% - 14px);z-index:15;max-width:calc(100% - 14px);background:#212427fa}
+#mapHud .panel[hidden]{display:none}
+#mapHud .hud-top{background:none;box-shadow:none}
+#mapHud .hud-bottom{bottom:19px}
+#mapHud .hud-top,#mapHud .map-tag,#mapHud .map-player{left:calc(8px + var(--inset,0px))}
+#mapHud .map-player{max-width:145px;overflow-wrap:anywhere}
+#mapHud .brand{filter:drop-shadow(0 1px 3px #000)}
+#mapHud .map-tag,#mapHud .camera-mode{color:#fff3d4;text-shadow:0 1px 3px black,0 1px 4px black}
+#mapHud .cam-tools .icon-btn{min-width:44px;height:44px;font-size:23px}
+#mapHud .cam-tools .view-preset span{font-size:9px}
+#mapHud .toast{transform:none;bottom:22px;left:8px;max-width:min(65vw,350px)}
+#mapHud .toast.visible{transform:none}
+#mapHud #credits{position:absolute;bottom:0;left:50%;transform:translateX(-50%);white-space:nowrap;color:#f5eddb;background:#181b1edb;padding:1px 7px;border-radius:4px;font:10px/14px system-ui}
+#mapHud #credits a{color:inherit}
+#mapHud .metric{display:none}
+#mapHud.measuring .metric{display:flex}
+#mapHud .site-picker{display:flex;gap:6px}
+#mapHud select{min-width:0;max-width:100%;flex:1}
+#mapHud .time-chip{font-size:13px}
+#mapHud .map-player{font-size:13px}
+#mapHud .map-player span{font-size:11px}
+@media(max-width:559px){
+ #mapHud .hud-bottom{left:0;right:0;justify-content:center}
+ #mapHud .map-player{bottom:78px}
+ #mapHud .map-tag{display:none}
+ #mapHud .toast{bottom:130px}
+ #mapHud .brand{max-width:120px}
+}

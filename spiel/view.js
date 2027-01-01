@@ -4,7 +4,14 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
   const overlay=document.createElement('canvas');
   overlay.id='overlay';
   document.body.append(overlay);
-  if(matchMedia('(pointer:coarse)').matches&&(navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4))document.getElementById('low').click();
+  let inset=0, pendingFocus=false;
+  // 06a cancels an active camera flight on resize or loss of focus. V0.008
+  // changes the board rectangle at phase boundaries and covers it for dice.
+  // Start the preset on the first visible frame, after those layout changes.
+  const cancelPreset=()=>{pendingFocus=false};
+  canvas.addEventListener('pointerdown',cancelPreset);
+  canvas.addEventListener('wheel',cancelPreset);
+  window.addEventListener('resize',()=>{if(state?.follow&&state.phase==='move')pendingFocus=true});
   const ctx=overlay.getContext('2d'), identity=B.Matrix.Identity();
   let state, hits=[], tap, dirty=true, previous=[], actors=new Map();
   const sources=new Map(), reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -23,9 +30,14 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
     const length=path.slice(1).reduce((sum,p,i)=>sum+dist(path[i],p),0);
     return {path,length,start:performance.now()};
   }
-  function focus(){
+  function focus(mode){
     if(!state)return;
-    const moving=state.phase==='move', top=state.phase==='roll';
+    const all=mode==='overview',moving=state.phase==='move', top=all||(!mode&&state.phase==='roll');
+    if(all){
+      const aspect=canvas.clientWidth/canvas.clientHeight;
+      controls.fly({x:0,z:0,radius:Math.max(1100,690/aspect)/Math.tan(camera.fov/2),alpha:-Math.PI/2,beta:.035});
+      return;
+    }
     const pts=[positions[state.pos],...state.fields.filter(f=>moving&&f.goal).map(f=>positions[f.id])];
     const center=key=>(Math.min(...pts.map(p=>p[key]))+Math.max(...pts.map(p=>p[key])))/2;
     const x=center('x'),z=center('z'),alpha=top?-Math.PI/2:-1.14;
@@ -36,7 +48,8 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
       const side=-dx*Math.sin(alpha)+dz*Math.cos(alpha), depth=dx*Math.cos(alpha)+dz*Math.sin(alpha);
       radius=Math.max(radius,Math.abs(side)*3/aspect+depth*.7+36,Math.abs(depth)*3.3+55);
     }
-    controls.fly({x,z,radius,alpha,beta:top?.035:.79});
+    const shift=Math.min(inset,canvas.clientWidth*.55)*radius*Math.tan(camera.fov/2)/canvas.clientHeight;
+    controls.fly({x:x+shift*Math.sin(alpha),z:z-shift*Math.cos(alpha),radius,alpha,beta:top?.035:.79});
   }
   // One merged, vertex-coloured low-poly model per outfit. All zombies share a source.
   function model(color,zombie){
@@ -85,12 +98,19 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
     canvas.style.filter=next.light==='evening'?'sepia(.26) brightness(.82)':next.light==='dawn'?'sepia(.12)':'none';
     const goals=new Set(state.fields.filter(f=>f.goal).map(f=>f.id));
     goals.add(state.pos);
-    const steps=new Map(state.fields.map(f=>[f.id,f.steps]));
-    for(const e of links)e.green=state.phase==='move'&&goals.has(e.a)&&goals.has(e.b)
-      &&Math.min(steps.get(e.a),steps.get(e.b))<state.remaining;
+    // Use V0.008's selected reachable set. Only draw paths a player can traverse.
+    const frontier=new Set([state.pos]);
+    for(const edge of links)edge.green=false;
+    for(let i=0;i<state.remaining&&state.phase==='move';i++){
+      const visited=new Set(frontier);
+      for(const edge of links)if(goals.has(edge.a)&&goals.has(edge.b)&&(visited.has(edge.a)||visited.has(edge.b))){
+        edge.green=true;frontier.add(edge.a);frontier.add(edge.b);
+      }
+    }
     const pending=new Map(),group={};
-    function place(p,enemy){
-      const id=(enemy?'z':'p')+p.i, master=model(p.color,enemy||p.z);
+    function place(p){
+      const enemy=p.kind==="zombie";
+      const id=p.key, master=model(p.color,enemy);
       let a=actors.get(id);
       if(!a||a.master!==master){
         a?.mesh.dispose();
@@ -99,21 +119,23 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
       }
       if(p.pos!==a.pos)a.motion=travel(a.pos,p.pos);
       a.pos=p.pos;
-      a.active=!enemy&&p.i===state.current;
+      a.active=p.kind==='player'&&p.index===state.current;
+      a.flashlight=p.flashlight;
+      a.npc=p.kind==='npc';
       a.enemy=enemy;
       a.slot=group[p.pos]||0;
       group[p.pos]=a.slot+1;
       pending.set(id,a);
     }
-    next.players.forEach(p=>place(p,false));
-    next.zombies.forEach(p=>place(p,true));
+    next.actors.forEach(place);
     for(const [id,a] of actors)if(!pending.has(id))a.mesh.dispose();
     actors=pending;
-    if(!prev||next.follow&&(next.current!==prev.current||next.phase!==prev.phase&&['move','roll','done','fight','event'].includes(next.phase)||next.round!==prev.round))focus();
+    if(!prev||next.follow&&(next.current!==prev.current||next.phase!==prev.phase&&['move','roll','done','fight','event'].includes(next.phase)||next.round!==prev.round))pendingFocus=true;
     dirty=true;
     wake();
   }
   function tick(){
+    if(pendingFocus){pendingFocus=false;focus()}
     const now=performance.now();
     for(const a of actors.values()){
       let p=positions[a.pos],yaw=-.55,hop=0;
@@ -177,9 +199,10 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
     trace(true);
     hits=[];
     ctx.textAlign='center';ctx.textBaseline='middle';
+    const showNumbers=document.getElementById('labelsToggle').checked;
     const occupied=[];
     // The projected figure occupies the center of the field. Reserve space for its feet.
-    const filled=new Set([...state.zombies,...state.players].map(p=>p.pos));
+    const filled=new Set(state.actors.map(p=>p.pos));
     if(state.phase!=='move'&&camera.radius<310&&roofs[state.pos]){
       const q=project(roofs[state.pos]),u=project(positions[state.pos]);
       if(visible(q)&&visible(u)){
@@ -231,32 +254,36 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
       if(label){
         occupied.push({x,y});
         ctx.fillStyle='#13262a';ctx.font='800 '+(important?12:10)+'px system-ui';
-        ctx.fillText(String(f.id).padStart(3,'0'),x,y);
+        if(showNumbers)ctx.fillText(String(f.id).padStart(3,'0'),x,y);
         if(f.symbol&&!moving&&!filled.has(f.id)){
           ctx.font='bold 13px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#17282a';
           ctx.strokeText(f.symbol,x,y-radius-6);
           ctx.fillStyle=fill;ctx.fillText(f.symbol,x,y-radius-6);
         }
-        const title=f.wall?'Barrikade '+f.wall:f.npc?'NPC':f.exit?(f.exitName||'Flucht'):f.label;
+        const title=f.wall?'Barrikade '+f.wall:f.npc?f.npc:f.exit?(f.exitName||'Flucht'):f.label;
         if(title&&(!moving||f.npc)&&(active||f.wall||f.npc||f.exit||camera.radius<185&&f.kind==='building')){
           names.push({title,x,y:y+radius+9});
         }
       }
-      if(green)hits.push({x,y,id:f.id});
+      if(label||state.free)hits.push({x,y,id:f.id,goal:green});
     }
     ctx.font='bold 11px system-ui';
     for(const {title,x,y} of names){
       const width=Math.min(138,ctx.measureText(title).width);
-      if(occupied.some(q=>Math.abs(q.x-x)<width/2+14&&Math.abs(q.y-y)<20))continue;
+      if(occupied.some(q=>Math.abs(q.x-x)<width/2+(q.half||14)&&Math.abs(q.y-y)<20))continue;
       ctx.strokeStyle='#101e22';ctx.lineWidth=3.5;ctx.strokeText(title,x,y,138);
       ctx.fillStyle='#fff5d5';ctx.fillText(title,x,y,138);
-      occupied.push({x,y});
+      occupied.push({x,y,half:width/2+4});
     }
     for(const a of actors.values()){
       const q=project(a.mesh.position);
       if(!visible(q)||moving&&!a.active&&!a.enemy)continue;
-      ctx.strokeStyle=a.enemy?'#ff543c':a.active?'#fff6bb':'#fff';ctx.lineWidth=2;
+      ctx.strokeStyle=a.enemy?'#ff543c':a.npc?'#deb567':a.active?'#fff6bb':'#fff';ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(q.x,q.y,10,0,Math.PI*2);ctx.stroke();
+      if(a.flashlight&&state.light==='night'){
+        ctx.fillStyle='#ffdf8655';ctx.beginPath();ctx.moveTo(q.x,q.y);
+        ctx.arc(q.x,q.y,37,-1.2,-.55);ctx.fill();
+      }
       if(a.enemy){ctx.fillStyle='#9e231c';ctx.fillRect(q.x+9,q.y-24,14,13);ctx.fillStyle='white';ctx.font='800 11px system-ui';ctx.fillText('Z',q.x+16,q.y-17)}
     }
   }
@@ -268,7 +295,7 @@ function createView({B,scene,camera,canvas,controls,sampleHeight,wake}){
     tap=null;
     const distance=p=>Math.hypot(p.x-e.clientX,p.y-e.clientY);
     const target=hits.filter(p=>distance(p)<22).sort((a,b)=>distance(a)-distance(b))[0];
-    if(target){controls.cancel();parent.pick3d(target.id)}
+    if(target){controls.cancel();window.__rettigheim.selectField(target.id)}
   });
-  return {sync,tick,draw,focus,refresh(){dirty=true;wake()},get targets(){return hits.slice()},get pose(){return controls.state()}};
+  return {sync,tick,draw,focus,setInset(px){inset=px;if(state?.follow){pendingFocus=true;wake()}},refresh(){dirty=true;wake()},get targets(){return hits.filter(p=>p.goal)},get pose(){return controls.state()}};
 }
