@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="icon" href="data:,"><title>Rettigheim 3D – Kartenlabor 05</title>
+<style>
+:root{color-scheme:dark;--panel:rgba(22,31,29,.92);--line:#b3c5aa32;--ink:#f3f1e7;--muted:#a6b0a3;--accent:#d9b47b}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#1a2420;color:var(--ink);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.panel{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 6px 26px #0005;padding:12px;backdrop-filter:blur(8px)}
+h1{font-size:18px;margin:0 0 3px;letter-spacing:.03em}small,.muted{color:var(--muted);font-size:12px}.accent{color:var(--accent)}
+#status{max-width:330px;font-size:12px;margin:7px 0 0;color:#d7e1d4}
+#stats{display:flex;gap:14px;min-width:145px}#stats strong{display:block;font-size:19px;color:var(--accent)}#stats small{white-space:nowrap}
+.controls{position:absolute;bottom:max(28px,calc(env(safe-area-inset-bottom) + 18px));left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100% - 24px);z-index:2;padding:6px;align-items:center;}
+button,.file{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;background:#313d35;color:var(--ink);border:1px solid #8b9b832c;border-radius:8px;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer;padding:0 12px;touch-action:manipulation}button:active,.file:active{background:#626c54}button:focus-visible,.file:focus-within{outline:2px solid #e6ba73}button:disabled{opacity:.45;cursor:default}.primary{background:#cfaa72;color:#182019;border-color:#e4bd7d}.active{border-color:var(--accent);color:var(--accent)}.icon{font-size:19px;padding:0 10px}
+#attrib{position:absolute;bottom:max(4px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right));font-size:10px;color:#e3e7d8;background:#17201dc9;padding:2px 6px;border-radius:4px}a{color:inherit;text-underline-offset:2px}
+#info{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:91px;max-width:360px;z-index:3;font-size:13px}#info h2{margin:0 0 8px;font-size:16px}#info p{margin:7px 0}#info .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#info[hidden]{display:none}
+#compass{position:absolute;right:max(15px,env(safe-area-inset-right));bottom:100px;border:1px solid #d5e0d54e;background:#17201bad;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;pointer-events:none}#needle{color:#d9b47b;font-size:25px;line-height:1;text-align:center}#needle span{display:block;font-size:10px}
+#fatal{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:#18251f;padding:30px;z-index:4}#fatal[hidden]{display:none}
+@media(max-height:440px){.panel{padding:9px}h1{font-size:16px}#status{max-width:300px}#info{bottom:79px;max-height:calc(100% - 125px);overflow:auto}#compass{bottom:82px}#stats{gap:10px}.controls{gap:3px;padding:4px}}
+@media(max-width:600px) and (orientation:portrait){.top{gap:5px}#stats{gap:7px;min-width:auto}#stats strong{font-size:16px}#status{max-width:210px}.controls{flex-wrap:wrap;justify-content:center;width:max-content}button{padding:0 8px}#info{bottom:130px;max-width:calc(100% - 24px)}#compass{bottom:135px}}
+
+body{height:100dvh;position:relative}
+#info{overflow:auto;max-height:calc(100% - 115px)}
+@media(orientation:landscape) and (max-height:500px){
+.controls{bottom:calc(22px + env(safe-area-inset-bottom))}
+button{padding:0 7px}
+#info{bottom:calc(82px + env(safe-area-inset-bottom));max-height:calc(100% - 95px - env(safe-area-inset-bottom))}
+#compass{bottom:calc(85px + env(safe-area-inset-bottom))}
+.panel{backdrop-filter:none}
+}
+
+canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.top .panel{pointer-events:none}
+#reset{font-size:22px}
+@media (orientation:landscape) and (max-height:500px){
+.controls{max-width:calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));gap:3px}
+.controls button{padding:0 6px;font-size:13px}
+.controls #reset{font-size:22px}
+}
+</style></head>
+<body>
+<canvas id="world" aria-label="Interaktive dreidimensionale Karte von Rettigheim"></canvas>
+<header class="top">
+<div class="panel"><h1>RETTIGHEIM <span class="accent">3D</span></h1><small>Kartenlabor · 05</small><p id="status" role="status">3D-Welt wird aufgebaut …</p></div>
+<div class="panel" id="stats"><div><strong id="bCount">0</strong><small>Gebäude</small></div><div><strong id="rCount">0</strong><small>Wege</small></div><div><strong id="fps">–</strong><small>FPS</small></div></div>
+</header>
+<div id="compass" aria-hidden="true"><div id="needle">▲<span>N</span></div></div>
+<div class="panel controls">
+<button id="iso" class="active" aria-label="Isometrische Ansicht">3D</button><button id="top">Karte</button>
+<button id="reset" title="Startansicht" aria-label="Kamera zurücksetzen">↺</button><button id="plus" class="icon" aria-label="Heranzoomen">+</button><button id="minus" class="icon" aria-label="Herauszoomen">−</button>
+<button id="relief" class="active" aria-label="Geländerelief umschalten">Relief</button><button id="clock" aria-label="Tag Nacht wechseln">☀ Tag</button>
+<button id="details" aria-expanded="false">Daten</button>
+</div>
+
+<section class="panel" id="info" hidden><h2>Kartendaten</h2>
+<p id="source"></p>
+<p>LoD2 · Wände und Dächer aus CityGML. DGM1 · 8-m-Mittelwerte. Fassaden, Fenster, Türen, Turmuhr, Farben und Materialien sind geschätzt und nicht amtlich. In der Ebenenansicht werden Gebäude auf Null verschoben.</p>
+<p>Straßen, Bäume und Landnutzung aus OpenStreetMap. Ein Finger verschiebt die Karte. Zwei Finger zoomen und drehen. Beide Finger parallel nach oben oder unten bewegen, um die Ansicht zu neigen. Doppeltippen zoomt zum Ziel. ↺ stellt die Startansicht wieder her.</p>
+<button id="church">St. Nikolaus</button> <button id="low">Sparmodus: aus</button> <a href="README.md">Quellen und Bearbeitung</a>
+</section>
+<div id="attrib">Datenquelle: LGL, <a href="https://www.lgl-bw.de/">www.lgl-bw.de</a>, <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a> (geändert) · <a href="https://www.openstreetmap.org/copyright">© OSM-Mitwirkende · ODbL</a></div>
+<div id="fatal" hidden><div><h2>3D-Karte nicht verfügbar</h2><p id="fatalText"></p><a href="../">Zum bisherigen Spiel</a></div></div>
+<script src="materials.js"></script><script src="camera.js"></script><script src="../babylon.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);let B=window.BABYLON;
+function fatal(s){$("fatalText").textContent=s;$("fatal").hidden=false}
+let canvas=$("world");const V=(x,y,z)=>new B.Vector3(x,y,z), C=h=>B.Color3.FromHexString(h);
+let engine,scene;
+try{engine=new B.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,powerPreference:"high-performance"},false);scene=new B.Scene(engine);}catch(e){
+
+fatal("Babylon.js benötigt WebGL. Bitte WebGL aktivieren und neu laden.");return}
+scene.clearColor=new B.Color4(.11,.15,.13,1); scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.00035;scene.fogColor=C("#27362f");
+const camera=new B.ArcRotateCamera("orbit",-Math.PI/4,.91,125,V(0,0,0),scene);
+// Only camera.js owns input. Keep ArcRotateCamera for its view matrix.
+camera.detachControl();
+camera.inputs.clear();
+camera.fovMode=B.Camera.FOVMODE_VERTICAL_FIXED;
+camera.inertia=0;
+camera.minZ=.5;
+camera.upperRadiusLimit=6000;
+const controls=mapControls(canvas,camera,sampleHeight,wake);
+const hemi=new B.HemisphericLight("sky",V(0,1,0),scene);hemi.intensity=.7;hemi.groundColor=C("#48584b");
+const sun=new B.DirectionalLight("sun",V(-.65,-1,.45),scene);sun.intensity=.78;
+
+let relief=true, usingRelief=false,  areas=[];
+
+const RELIEF_DATA={nx:250,nz:250,minX:-996,maxX:996,minZ:-996,maxZ:996};
+let appearance, model, count, wallCount;
+async function loadModel(){
+ const response=await fetch("../kartenlabor03/rettigheim.bin");
+ if(!response.ok)throw Error("LGL-Modell fehlt");
+ const buffer=await response.arrayBuffer();
+ const header=new Uint32Array(buffer,0,3);
+ [count,wallCount]=header;
+ if(!count||!wallCount||!header[2]||buffer.byteLength!==12+4*(62500+10*(wallCount+header[2])))throw Error("Modelldatei beschädigt");
+ RELIEF_DATA.elevation=new Float32Array(buffer,12,62500);
+ model=new Float32Array(buffer,12+62500*4);
+ appearance=await loadAppearance(B,scene,model.length/10,wake);
+ appearance.shader.setFloat("nightMode",night?1:0);
+}
+function makeBuildings(){
+ for(let i=0;i<model.length;i+=10){
+  const roof=i>=wallCount*10;
+  const o=getBatch(roof?"roof":"wall",roof?"#a45942":"#d6c6ab");
+  const base=relief?0:model[i], start=o.p.length/3;
+  for(let j=i+1;j<i+10;j+=3)o.p.push(model[j],model[j+1]-base,model[j+2]);
+  o.i.push(start,start+1,start+2);
+ }
+}
+const HEIGHT_REF=140;
+function sampleHeight(x,z){
+ if(!usingRelief||!relief)return 0;
+ const d=RELIEF_DATA, u=Math.max(0,Math.min(d.nx-1,(x-d.minX)/(d.maxX-d.minX)*(d.nx-1))),v=Math.max(0,Math.min(d.nz-1,(z-d.minZ)/(d.maxZ-d.minZ)*(d.nz-1)));
+ const i=Math.min(d.nx-2,Math.floor(u)),j=Math.min(d.nz-2,Math.floor(v)),a=u-i,b=v-j,e=d.elevation;
+ return (e[j*d.nx+i]*(1-a)+e[j*d.nx+i+1]*a)*(1-b)+(e[(j+1)*d.nx+i]*(1-a)+e[(j+1)*d.nx+i+1]*a)*b-HEIGHT_REF;
+}
+function landArea(k,p){if(p.length<3)return;areas.push({k,p,minX:Math.min(...p.map(v=>v[0])),maxX:Math.max(...p.map(v=>v[0])),minZ:Math.min(...p.map(v=>v[1])),maxZ:Math.max(...p.map(v=>v[1]))})}
+function inArea(a,x,z){if(x<a.minX||x>a.maxX||z<a.minZ||z>a.maxZ)return false;let hit=false;for(let i=0,j=a.p.length-1;i<a.p.length;j=i++){const p=a.p[i],q=a.p[j];if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])hit=!hit}return hit}
+function makeTerrain(){
+ const d=RELIEF_DATA, n=249, sx=(d.maxX-d.minX)/n,sz=(d.maxZ-d.minZ)/n;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=d.minX+i*sx,z=d.minZ+j*sz,mx=x+sx/2,mz=z+sz/2;let color="grass";for(const a of areas){if(inArea(a,mx,mz))color=a.k}
+ const a=[x,sampleHeight(x,z)-.35,z],b=[x+sx,sampleHeight(x+sx,z)-.35,z],c=[x+sx,sampleHeight(x+sx,z+sz)-.35,z+sz],dd=[x,sampleHeight(x,z+sz)-.35,z+sz];
+ quad("terrain-"+color,palette[color],dd,c,b,a);
+ }
+}
+function terrainPoint(key,p){
+ if(!usingRelief||!relief||key.startsWith("terrain-"))return p;
+ let y=sampleHeight(p[0],p[2]);
+ if(key==="road-edge"||key==="road"||key==="path")y+=.20;
+ return [p[0],p[1]+y,p[2]];
+}
+
+let meshes=[],materials=new Map(),batch=new Map(),dataset=null,world={span:100,target:V(0,0,0)},night=false,low=false,loading=false;
+const center={lat:49.24081,lon:8.69758},bounds=[49.232,8.686,49.250,8.709];
+const palette={grass:"#556b47",field:"#82885a",wood:"#374e38",water:"#50717b",yard:"#9a9b88",road:"#555b57",edge:"#898b75",path:"#928b73",trunk:"#695140",tree:"#466245",tree2:"#63764b",stone:"#b1ab96"};
+function addMesh(m){meshes.push(m);m.isPickable=false}
+function material(name,color){if(materials.has(name))return materials.get(name);const m=new B.StandardMaterial(name,scene);m.diffuseColor=C(color);m.specularColor=new B.Color3(.035,.035,.035);m.backFaceCulling=false;materials.set(name,m);return m}
+function clear(){for(const m of meshes)m.dispose();meshes=[];batch.clear()}
+function getBatch(key,color){if(!batch.has(key))batch.set(key,{color:color,p:[],i:[]});return batch.get(key)}
+function triangle(key,color,a,b,c){a=terrainPoint(key,a);b=terrainPoint(key,b);c=terrainPoint(key,c);if(![...a,...b,...c].every(Number.isFinite))return;const o=getBatch(key,color),i=o.p.length/3;o.p.push(...a,...b,...c);o.i.push(i,i+2,i+1)}
+function quad(key,color,a,b,c,d){triangle(key,color,a,b,c);triangle(key,color,a,c,d)}
+function flush(){
+ for(const [key,o] of batch){
+  if(!o.i.length)continue;
+  const normals=[];
+  B.VertexData.ComputeNormals(o.p,o.i,normals);
+  const data=new B.VertexData();
+  data.positions=o.p;
+  data.indices=o.i;
+  data.normals=normals;
+  const building=key==="roof"||key==="wall";
+  if(building)appearance.bind(data,key==="roof"?wallCount*3:0);
+  const m=new B.Mesh(key,scene);
+  data.applyToMesh(m);
+  m.material=building?appearance.shader:material(key,o.color);
+  m.freezeWorldMatrix();
+  addMesh(m);
+ }
+ batch.clear();
+}
+const area=p=>p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0]*b[1]-b[0]*a[1]},0)/2;
+function normalized(p){const a=[];for(const x of p)if(Number.isFinite(x[0])&&Number.isFinite(x[1])&&(!a.length||Math.hypot(x[0]-a[a.length-1][0],x[1]-a[a.length-1][1])>.015))a.push(x);if(a.length>2&&Math.hypot(a[0][0]-a[a.length-1][0],a[0][1]-a[a.length-1][1])<.015)a.pop();if(area(a)<0)a.reverse();return a}
+function hash(n){let s=String(n),h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
+function ribbon(key,color,raw,width,y){const q=raw.filter(a=>Number.isFinite(a[0])&&Number.isFinite(a[1])),p=[];for(let i=0;i<q.length;i++){if(!i){p.push(q[i]);continue}const a=q[i-1],b=q[i],n=usingRelief?Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/6)):1;for(let j=1;j<=n;j++)p.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])}for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(Math.max(...a.map(Math.abs),...b.map(Math.abs))>990||len<.02)continue;const dx=(b[0]-a[0])/len*width/2,dz=(b[1]-a[1])/len*width/2;quad(key,color,[a[0]-dz,y,a[1]+dx],[b[0]-dz,y,b[1]+dx],[b[0]+dz,y,b[1]-dx],[a[0]+dz,y,a[1]-dx]);if(i<p.length-1){for(let j=0;j<8;j++){const a0=j*Math.PI/4,b0=(j+1)*Math.PI/4;triangle(key,color,[b[0],y,b[1]],[b[0]+Math.cos(b0)*width/2,y,b[1]+Math.sin(b0)*width/2],[b[0]+Math.cos(a0)*width/2,y,b[1]+Math.sin(a0)*width/2])}}}}
+function tree(x,z,id){const h=4+(hash(id)%4);const trunk=0.16;for(let i=0;i<4;i++){const a=i*Math.PI/2,b=(i+1)*Math.PI/2;quad("trunk",palette.trunk,[x+Math.cos(a)*trunk,0,z+Math.sin(a)*trunk],[x+Math.cos(b)*trunk,0,z+Math.sin(b)*trunk],[x+Math.cos(b)*trunk,h*.55,z+Math.sin(b)*trunk],[x+Math.cos(a)*trunk,h*.55,z+Math.sin(a)*trunk])}
+const key=hash(id)%2?"tree":"tree2",r=h*.32;for(let i=0;i<7;i++){const a=i*2*Math.PI/7,b=(i+1)*2*Math.PI/7;const A=[x+Math.cos(a)*r,h*.65,z+Math.sin(a)*r],D=[x+Math.cos(b)*r,h*.65,z+Math.sin(b)*r];triangle(key,palette[key],A,D,[x,h,z]);triangle(key,palette[key],D,A,[x,h*.3,z])}}
+function updateWorld(span,buildings,roads,title,text){flush();world={span:span,target:V(0,sampleHeight(0,0),0)};camera.upperRadiusLimit=span*3;camera.maxZ=span*8;scene.fogDensity=0.16/span;setView(false);$("bCount").textContent=buildings;$("rCount").textContent=roads;$("status").textContent=title;$("source").textContent=text}
+function setView(top,animate=false){
+ controls.cancel();
+ const aspect=Math.max(.5,canvas.clientWidth/Math.max(1,canvas.clientHeight));
+ const f=Math.min(camera.fov,2*Math.atan(Math.tan(camera.fov/2)*aspect));
+ const view={x:0,z:0,alpha:top?-Math.PI/2:-Math.PI/4,beta:top?.035:.94,
+   radius:world.span*(top?.53:.155)/Math.tan(f/2)};
+ if(animate) controls.fly(view);
+ else controls.apply(view);
+}
+// Local linearization of EPSG:25832 around the OSM snapshot center.
+function project(g){
+ const a=g.lat-center.lat,b=g.lon-center.lon;
+ return [-12.913+444.5*a+72789.1*b,-29.948+111169.7*a-289*b];
+}
+function width(t){let w=Number(t.width);if(Number.isFinite(w)&&w>=1&&w<=25)return w;return ({primary:8,secondary:7,tertiary:6,residential:5.5,unclassified:5.5,living_street:4.5,service:3.3,track:2.5,cycleway:2,footway:1.6,path:1.4,steps:1.5,pedestrian:4})[t.highway]||4}
+function showOSM(data){if(!data||!Array.isArray(data.elements)||!data.elements.some(e=>e.type==="way"&&e.tags&&e.tags.building&&Array.isArray(e.geometry)))throw Error("Keine Gebäudegrundrisse in dieser Overpass-JSON gefunden.");if(data.elements.length>30000)throw Error("Datei ist für diesen Kartenausschnitt zu groß.");
+const inside=g=>g&&Number.isFinite(g.lat)&&Number.isFinite(g.lon)&&g.lat>=bounds[0]-.004&&g.lat<=bounds[2]+.004&&g.lon>=bounds[1]-.006&&g.lon<=bounds[3]+.006;
+if(!data.elements.some(e=>e.geometry?.some(g=>inside(g))))throw Error("Diese JSON enthält keine Geometrie im Raum Rettigheim.");
+const span=Math.max((bounds[2]-bounds[0])*110980,(bounds[3]-bounds[1])*111320*Math.cos(center.lat*Math.PI/180));clear();areas=[];usingRelief=true;
+
+let rc=0,tc=0;const roads=[];
+for(const e of data.elements){const t=e.tags||{};if(e.type==="node"&&t.natural==="tree"&&inside(e)){if(tc<2500){const p=project(e);if(Math.max(...p.map(Math.abs))<995)tree(p[0],p[1],e.id);tc++}continue}
+if(e.type!=="way"||!Array.isArray(e.geometry)||e.geometry.length<2||!e.geometry.some(inside))continue;
+const raw=e.geometry.filter(g=>g&&Number.isFinite(g.lat)&&Number.isFinite(g.lon)).map(project);if(raw.length>1200)continue;
+
+if(t.highway)roads.push({raw,t});
+else if((t.landuse||t.natural||t.leisure)&&raw.length>3&&Math.hypot(raw[0][0]-raw[raw.length-1][0],raw[0][1]-raw[raw.length-1][1])<.1){let k=t.natural==="water"||t.landuse==="reservoir"?"water":t.landuse==="forest"||t.natural==="wood"?"wood":t.landuse==="farmland"||t.landuse==="vineyard"?"field":t.landuse==="residential"?"yard":null;if(k)landArea(k,normalized(raw))}
+}
+for(const {raw,t} of roads){const w=width(t),path=["footway","path","track","cycleway","steps"].includes(t.highway);ribbon("road-edge",palette.edge,raw,w+1,.012);ribbon(path?"path":"road",path?palette.path:palette.road,raw,w,.035);rc++}
+
+makeBuildings();makeTerrain();dataset=data;
+updateWorld(span,count,rc,relief?"LoD2 · DGM1":"LoD2 · Eben","Rettigheim · 2 × 2 km · ALKIS-Stand April 2025");
+}
+async function loadSnapshot(){const response=await fetch("../kartenlabor/rettigheim-osm.json.gz");if(!response.ok)throw Error("Kartendatei nicht erreichbar");const bytes=await response.arrayBuffer();let raw;if(new Uint8Array(bytes)[0]===31&&new Uint8Array(bytes)[1]===139){if(typeof DecompressionStream==="undefined")throw Error("Browser unterstützt keine gzip-Dekompression");raw=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()}else raw=new TextDecoder().decode(bytes);return JSON.parse(raw)}
+$("relief").onclick=()=>{relief=!relief;$("relief").classList.toggle("active",relief);$("relief").textContent=relief?"Relief":"Eben";if(dataset){
+ const saved=controls.state();
+ showOSM(dataset);
+ controls.apply(saved);
+}};
+$("iso").onclick=$("reset").onclick=()=>setView(false,true);
+$("top").onclick=()=>setView(true,true);
+$("plus").onclick=()=>controls.zoom(.75);
+$("minus").onclick=()=>controls.zoom(4/3);
+$("church").onclick=()=>{
+ if(!dataset)return;
+ $("details").click();
+ controls.cancel();
+ controls.fly({x:-36,z:-51,alpha:-.85,beta:1.09,radius:80});
+};
+$("clock").onclick=()=>{night=!night;appearance?.shader.setFloat("nightMode",night?1:0);hemi.intensity=night?.28:.7;hemi.diffuse=C(night?"#758ba8":"#ffffff");sun.intensity=night?.24:0.78;scene.clearColor=night?new B.Color4(.035,.06,.10,1):new B.Color4(.11,.15,.13,1);scene.fogColor=C(night?"#131d2b":"#27362f");$("clock").textContent=night?"☾ Nacht":"☀ Tag"};
+$("details").onclick=()=>{$("info").hidden=!$("info").hidden;$("details").setAttribute("aria-expanded",String(!$("info").hidden))};
+$("low").onclick=()=>{
+ low=!low;
+ syncSize();
+ $("low").textContent="Sparmodus: "+(low?"an":"aus");
+};
+let last=0, awakeUntil=0;
+function wake(){awakeUntil=performance.now()+900}
+for(const event of ["pointerdown","pointermove","pointerup","wheel","keydown","click","resize","pageshow","focus"])window.addEventListener(event,wake);
+// Safari can finish layout after orientationchange or a toolbar resize.
+let lastWidth=0,lastHeight=0, sizeFrame=0;
+function syncSize(){
+ const rect=canvas.getBoundingClientRect();
+ if(!rect.width || !rect.height)return;
+ const scale=low?2/3:1;
+ const width=Math.max(1,Math.round(rect.width*scale));
+ const height=Math.max(1,Math.round(rect.height*scale));
+ if(rect.width!==lastWidth || rect.height!==lastHeight)controls.cancel();
+ lastWidth=rect.width;
+ lastHeight=rect.height;
+ engine.setSize(width,height);
+ camera.getProjectionMatrix(true);
+ wake();
+}
+function queueSize(){
+ cancelAnimationFrame(sizeFrame);
+ sizeFrame=requestAnimationFrame(syncSize);
+}
+for(const event of ["resize","orientationchange","pageshow"])window.addEventListener(event,queueSize);
+window.visualViewport?.addEventListener("resize",queueSize);
+if(window.ResizeObserver)new ResizeObserver(queueSize).observe(canvas);
+syncSize();
+canvas.addEventListener("webglcontextrestored",wake);
+scene.onNewMeshAddedObservable.add(wake);
+engine.runRenderLoop(()=>{
+ if(performance.now()>awakeUntil){$("fps").textContent="–";return}
+ controls.tick();
+ scene.render();
+ $("needle").style.transform="rotate("+(-camera.alpha*180/Math.PI-90)+"deg)";
+ $("iso").classList.toggle("active",camera.beta>.05);
+ $("top").classList.toggle("active",camera.beta<=.05);
+ if(performance.now()-last>700){
+   $("fps").textContent=Math.round(engine.getFps());
+   last=performance.now();
+ }
+});
+Promise.all([loadModel(),loadSnapshot()]).then(([,osm])=>showOSM(osm)).catch(e=>fatal(e.message));
+})();
+</script></body></html>
