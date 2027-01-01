@@ -1,0 +1,50 @@
+/* V0.008 supplies the start screen, HUD and all dialogs. */
+html body.playing:not(.editing63) #mobileButtons96 #switch3d{order:5!important;font:700 15px system-ui!important}
+html body.playing #rotate96{display:none!important}
+html body.flatBoard .map #board,html body.flatBoard .map #clock1005,
+html body.flatBoard .map #targetList991{visibility:visible!important;pointer-events:auto!important}
+html body.flatBoard .map #board{background:#d5d3a6;width:100%;height:100%;max-height:none;touch-action:none}
+html body.flatBoard .map #rtg3dFrame,html body.flatBoard .map #rtg3dLoading{visibility:hidden!important;pointer-events:none!important}
+html body.playing .map{position:relative!important;overflow:hidden}
+@media(orientation:portrait){
+ html body.playing #mobileButtons96 :is(#phone991,#inv991),html body.playing main>h1,html body.playing main>small{display:none!important}
+ html body.playing:not(.editing63) #characterCard{width:min(310px,88vw)!important}
+ html body.playing #mobileHeader96,html body.playing #mobileDock96 #players,
+ html body.playing #objective942,html body.playing #targets927{display:none!important}
+ html body.playing:not(.editing63) #mobileButtons96{flex-wrap:nowrap!important;gap:3px!important}
+ html body.playing:not(.editing63) #mobileButtons96 button:not([hidden]){flex:1 1 44px!important;width:44px!important;min-width:36px!important;max-width:60px!important}
+ html body.playing #mobileButtons96 #roll{order:-1!important}
+ html body.playing #mobilePanel96:not([hidden]){position:fixed;inset:5%;overflow:auto}
+}
+html body.flatBoard #board #fields .field>text:not(.symbol948c):not(.exitLabel1056){
+  font-size:calc(var(--diameter)*.41)!important;stroke:none!important;
+  transform:translateY(calc(var(--diameter)*.14 - 3px))
+}
+html body.flatBoard #board #fields .field .symbol948c{transform:translateY(-5px)}
+html body.flatBoard #board #route1027 path{stroke-width:2px!important}
+
+#lab102,#testConfig1016,#endingTest1056{
+  box-sizing:border-box;width:min(680px,92vw);max-height:88dvh;overflow:auto;
+  padding:15px;background:#242527;color:#f6ead7;border:1px solid #aa8959;border-radius:12px
+}
+#lab102 h2,#testConfig1016 h2{margin:0 0 8px;color:#edce9b}
+#lab102 output{white-space:pre-line;font:14px/1.5 system-ui}
+#lab102 strong{display:block;color:#e3c28d;margin:9px 0 4px}
+#lab102 select{max-width:42%;min-height:40px}
+#lab102 button,#testConfig1016 button{margin:2px;min-height:40px}
+#testConfig1016 #tinf{width:65px}
+html body.playing:not(.editing63) #mobileButtons96 #labLaunch{
+  order:6!important;font:bold 14px system-ui!important;color:#ffdd97!important
+}
+
+#mapOptions104 {
+  display:flex; flex-wrap:wrap; gap:0 20px; margin:12px 0;
+  padding:6px 12px; border:1px solid #867258; border-radius:10px;
+}
+#mapOptions104 legend { padding:0 6px; color:#e4cfa6; font-weight:700 }
+#mapOptions104 input { width:21px; height:21px; accent-color:#a88446 }
+#board.noNumbers104 .fieldNumber104 {display:none!important}
+#buildingNames104 text {
+  font:700 8px system-ui; fill:#fff5d5; stroke:#14231d; stroke-width:2px;
+  stroke-linejoin:round; paint-order:stroke; pointer-events:none
+}

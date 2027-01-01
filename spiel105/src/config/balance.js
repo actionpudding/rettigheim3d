@@ -1,0 +1,27 @@
+const Balance = {
+  maxAttribute: 5,
+  budget: 10,
+  soloBonus: 2,
+  baseRecovery: 20,
+  recoveryStep: 4,
+  efficiency: 5,
+  hitTarget: 9,
+  minutes: [30, 15, 20, 30, 40, 45],
+  duration: 1080,
+  respawnEnergy: 50,
+  biteDamage: [15,10,25],
+  infection: [10,15,20],
+  wallDamage: [10,5,25],
+  soloDamage: .8,
+  criticalFactor: 2,
+  sight: {day:5, night:3, torch:2},
+};
+Balance.population = [
+    [0, 2, 2, 2, 2, 2],
+    [8, 2, 2, 2, 3, 3],
+    [12, 2, 2, 3, 4, 4],
+    [18, 2, 3, 4, 5, 6],
+    [24, 3, 4, 5, 6, 7],
+    [28, 3, 5, 6, 7, 8],
+    [32, 4, 6, 7, 8, 10],
+  ];
