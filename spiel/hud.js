@@ -158,7 +158,7 @@ function createBoard({scene,engine,controls,wake,syncSize},pieces){
       inset=px;hud.style.setProperty('--inset',px+'px');
       pieces.setInset(px);
     },
-    inspect:()=>({version:'V0.101',map:'06a',ready:true,playerField:last?.pos,phase:last?.phase,
+    inspect:()=>({version:'V0.102',map:'06a',ready:true,playerField:last?.pos,phase:last?.phase,
       remaining:last?.remaining,actors:last?.actors.length,npcs:last?.actors.filter(a=>a.kind==='npc'),
       quality,covered,flat,reservedLeft:inset,follow:$('followToggle').checked,
       renderWidth:engine.getRenderWidth(),renderHeight:engine.getRenderHeight(),

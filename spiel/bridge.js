@@ -2,13 +2,6 @@
 // Keep the original SVG usable when WebGL is unavailable or the user requests it.
 (() => {
   const body=document.body, dock=$('mobileButtons96');
-  if(new URLSearchParams(location.search).get('qa')!=='1'){
-    for(const button of document.querySelectorAll('button')){
-      if(button.getAttribute('onclick')==='openTest1016()'||button.textContent.includes('Spielenden I–IV testen')){
-        button.dataset.rtg3dLegacy='true';
-      }
-    }
-  }
   const toggle=document.createElement('button');
   toggle.id='switch3d';
   toggle.type='button';

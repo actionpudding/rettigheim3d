@@ -22,3 +22,17 @@ html body.flatBoard #board #fields .field>text:not(.symbol948c):not(.exitLabel10
 }
 html body.flatBoard #board #fields .field .symbol948c{transform:translateY(-5px)}
 html body.flatBoard #board #route1027 path{stroke-width:2px!important}
+
+#lab102,#testConfig1016,#endingTest1056{
+  box-sizing:border-box;width:min(680px,92vw);max-height:88dvh;overflow:auto;
+  padding:15px;background:#242527;color:#f6ead7;border:1px solid #aa8959;border-radius:12px
+}
+#lab102 h2,#testConfig1016 h2{margin:0 0 8px;color:#edce9b}
+#lab102 output{white-space:pre-line;font:14px/1.5 system-ui}
+#lab102 strong{display:block;color:#e3c28d;margin:9px 0 4px}
+#lab102 select{max-width:42%;min-height:40px}
+#lab102 button,#testConfig1016 button{margin:2px;min-height:40px}
+#testConfig1016 #tinf{width:65px}
+html body.playing:not(.editing63) #mobileButtons96 #labLaunch{
+  order:6!important;font:bold 14px system-ui!important;color:#ffdd97!important
+}

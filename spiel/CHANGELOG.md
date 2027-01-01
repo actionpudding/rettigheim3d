@@ -1,3 +1,10 @@
+# V0.102 · Testumgebung
+
+- Testzugang von V0.008 im Hauptmenü wieder sichtbar. Die ursprünglichen Konfigurations- und Kampfabläufe, Logikprüfungen, Endvorschauen und der Spielleiter-Editor sind über den Testmodus erreichbar.
+- Testdaten einschließlich automatischer Speicherung bleiben im Arbeitsspeicher. Reguläre Speicherstände verwenden weiter die Schlüssel der V0.100.
+- Infektionswert, Wechsel zwischen freier Bewegung und W6 sowie 3D-Diagnose und Kamera-Feldwahl ergänzt. Der Editor übernimmt die Auswahl aus der 3D-Karte.
+- Feldregister, Renderer, Kartenlabor 06a und reguläre Spielregeln unverändert.
+
 # V0.101 · Lauffelder
 
 - Für alle 157 Felder Fahrbahnbreite und Straßenrichtung aus den Kartendaten ergänzt. An gemeinsamen Knoten gilt die breiteste passende Fahrbahn.

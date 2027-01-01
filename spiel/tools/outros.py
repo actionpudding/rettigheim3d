@@ -6,8 +6,8 @@ with sync_playwright() as pw:
   p=b.new_page(viewport=dict(width=844,height=390),has_touch=True,is_mobile=True)
   errors=[]
   p.on('pageerror',lambda e: errors.append(str(e)))
-  p.goto(sys.argv[1]+'?qa=1')
-  p.locator('#menu92 button').filter(has_text='Spielenden').click()
+  p.goto(sys.argv[1]+'?test=1')
+  p.locator('#testConfig1016 button').filter(has_text='Spielenden').click()
   p.locator('#endingTest1056 button').nth(i).click()
   p.wait_for_function("document.querySelector('.ending1065 img')?.naturalWidth>0",timeout=6000)
   print(i+1,p.locator('.ending1065').get_attribute('data-music1057'),p.locator('.endingPosition1065').inner_text())

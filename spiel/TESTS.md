@@ -1,3 +1,27 @@
+# Prüfbericht V0.102
+
+Chromium mit Playwright, mobiler Touch-Emulation und SwiftShader. Die Tests liefen lokal, ohne physisches iPhone. Ausgangsdatei war V0.008 im Stamm, Vergleich für die Darstellung war Commit 85a75d1.
+
+| Prüfung | Beobachtung |
+|---|---|
+| Hauptmenü und Konfiguration | Test über die sichtbare Taste gestartet. Geänderte Attribute 1 und 3, 26 % Infektion, 30 Gegenstände und Startzeit 22 Uhr übernommen. |
+| 3D und Ereignis | NPCs im 3D-Zustand, 1.956 Gebäude und Kameradaten im Testdialog. ISO umgeschaltet. Der Editor lud 012 bei unveränderter Spielerposition 000. Nach Schließen führte die freie Wahl von 012 ins Ereignis. |
+| Kampf | Einzel- und Doppelkampf in der Kampfphase gestartet. Der Helfer im Doppelkampf war genau drei Kanten entfernt. Kein vollständiger gemeinsamer Kampf bis zum Sieg getestet. |
+| Speicher | Reguläre Partie für Mira angelegt. Nach jedem der drei Tests einschließlich persist() war die JSON-Darstellung des gesamten localStorage bytegleich. Mira danach über Spielstand laden wiederhergestellt. |
+| Enden | Alle vier Vorschauen aus dem Testdialog geöffnet, erstes Bild geladen, weitergeschaltet und übersprungen. Keine Prüfung jeder einzelnen Szene. |
+| Regelvergleich | Gleiche Ergebnisse wie V0.008 für Feldgraph, Würfel, Uhr, Inventar, Aufgaben, Wald, Hubschrauber, Flucht, Treffer, Tod, Respawn und Zeitlimit. Alle elf internen Logikprüfungen erfolgreich. |
+| Reguläre Partie | Im parallelen Lauf überschritt der W6-Übergang das Zeitlimit von 16 Sekunden. Der separate Wiederholungslauf bestand ohne Änderungen mit 15 Zielen, Wohnhaus, Fortsetzen, SMS, Abstimmung, W20-Werkzeugsuche, Nacht, Gesten und Formatwechsel. |
+| Darstellung | view.js, board.js und Kartenlabor 06a gegenüber V0.101 unverändert. Die Zoom-Messreihe unten gehört zu V0.101. |
+
+Reproduktion mit Server im Repository-Stamm, Skriptaufrufe aus spiel/:
+
+```sh
+python -B tools/lab.py http://127.0.0.1:8071/spiel/
+python -B tools/outros.py http://127.0.0.1:8071/spiel/
+python -B tools/compare.py http://127.0.0.1:8071/ http://127.0.0.1:8071/spiel/
+python -B tools/smoke.py http://127.0.0.1:8071/spiel/
+```
+
 # Prüfbericht V0.101
 
 Chromium mit Touch-Emulation, 844 × 390 CSS-Pixel, SwiftShader. Für jeden Winkel wurden 101 logarithmisch verteilte Kameraradien von 28 bis 3000 einschließlich beider Grenzen geprüft. Der Test zeichnet die Feldebene mit den Babylon-Projektionsmatrizen und prüft die Kreisgeometrie. Er ist kein Pixelvergleich und kein Test auf einem physischen iPhone.

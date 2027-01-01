@@ -19,7 +19,7 @@ board=gzip.decompress(base64.b64decode(payload[1])).decode()
 game=game.replace(payload[0],'')
 loader=game[game.index(" try{\n  const packed=byId('rtg3dPayload')"):game.index('\n}\nfunction blocked()',game.index('async function ensureFrame'))]
 game=replace_once(game,loader," frame.src='world.html';")
-game=game.replace('V0.008','V0.101')
+game=game.replace('V0.008','V0.102')
 game=replace_once(game,'.map>*:not(#rtg3dFrame)', 'body:not(.flatBoard) .map>*:not(#rtg3dFrame)')
 game=re.sub(r'[ \t]+(?=\n)','',game)
 # Copy older local saves/settings once, only read prior namespaces.
@@ -44,28 +44,48 @@ def extract(m):
     return name
 game=re.sub(r'data:([\w+/]+);base64,([A-Za-z0-9+/=]+)',extract,game)
 info=['# Skriptreihenfolge der Ausgangsdatei V0.008','',
-      'Quellzeilen und SHA-256 beziehen sich auf die unveränderte index.html im Stamm. Block 3 migriert Speicherstände. Der letzte Block lädt in V0.101 das Spielbrett aus world.html. Der komprimierte Karteninhalt ist kein ausführbares Skript.','']
+      'Quellzeilen und SHA-256 beziehen sich auf die unveränderte index.html im Stamm. Block 3 migriert Speicherstände. Der letzte Block lädt in V0.102 das Spielbrett aus world.html. Der komprimierte Karteninhalt ist kein ausführbares Skript.','']
 blocks=scripts(game)
 assert len(blocks)==75 and 'bridge.js' in blocks[-1][1]
 for i,(before,after) in enumerate(zip(original,blocks),1):
     if i not in (3,73):
-        restored=re.sub(r'media/[a-f0-9]+\.\w+',lambda m:media[m[0]],after[2]).replace('rettigheim3d-v100-','rettigheim3d-v008-').replace('V0.101','V0.008')
+        restored=re.sub(r'media/[a-f0-9]+\.\w+',lambda m:media[m[0]],after[2]).replace('rettigheim3d-v100-','rettigheim3d-v008-').replace('V0.102','V0.008')
         assert restored==before[2],i
     names=re.findall(r'\bfunction\s+(\w+)\s*\(|\b(\w+)\s*=\s*(?:async\s+)?(?:function\b|\([^)]{0,60}\)\s*=>)',after[2])
     info.extend([f"## {i} · Zeile {before.string.count(chr(10),0,before.start())+1}",'',hashlib.sha256(before[2].encode()).hexdigest(),'',', '.join(a or b for a,b in names) or '–',''])
 (here/'skripte.md').write_text('\n'.join(info))
+# Redirect every host storage call before the migration script can run.
+assert game.count('localStorage') == game.count('localStorage.') == 34
+game=game.replace('localStorage.', 'rtgStorage().')
+game=replace_once(game,'</head>',"""<script>
+const rtgTesting=['test','qa'].some(key=>new URLSearchParams(location.search).get(key)==='1');
+const rtgStorage=(()=>{
+ if(!rtgTesting)return ()=>window.localStorage;
+ const values=new Map();
+ const memory={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key)};
+ return ()=>memory;
+})();
+</script></head>""")
+game=replace_once(game,'toggleGM=()=>{};', 'if(!rtgTesting)toggleGM=()=>{};')
+game=replace_once(game,' selectField(id){',''' selectField(id){
+  if(rtgTesting&&!byId('gm').hidden){
+    byId('gmField').value=id;
+    loadEvent();
+    return {};
+  }''')
+game=replace_once(game,'</body>', '<script src="testing.js"></script></body>')
 (here/'index.html').write_text(game)
 print(len(original),'host scripts,',len(media),'media files')
-hud=board[board.index('<header class="hud-top">'):board.index('<div id="loading"')].replace('V0.008','V0.101')
+hud=board[board.index('<header class="hud-top">'):board.index('<div id="loading"')].replace('V0.008','V0.102')
 hud=hud.replace('id="fps"','id="mapFps"')
-hud=hud[:hud.index('<p>V0.101 · Babylon')] + """<p>V0.101 · Kartenlabor 06a · 1.956 Gebäude · 157 Felder · 180 Verbindungen</p>
+hud=hud[:hud.index('<p>V0.102 · Babylon')] + """<p>V0.102 · Kartenlabor 06a · 1.956 Gebäude · 157 Felder · 180 Verbindungen</p>
 <p>LoD2 und DGM1 vom LGL. Fassaden, Vegetation und Ausstattung sind teilweise geschätzt. Die Spielorte entsprechen nicht unbedingt heutigen Adressen.</p>
 <a target="_blank" rel="noopener" href="../spiel/README.md">Dokumentation und Quellen</a></aside>"""
 css=board.split('<style>',1)[1].split('</style>')[0]
 world=(root/'kartenlabor06a/index.html').read_text()
 credits=world.split('<div id="attrib">')[1].split('</div>')[0].replace('Datenquelle: LGL, ','').replace('>www.lgl-bw.de<','>LGL<')
 world=replace_once(world,'<head>','<head><base href="../kartenlabor06a/">')
-world=re.sub('<title>.*?</title>','<title>Rettigheim 3D · V0.101 · Kartenlabor 06a</title>',world)
+world=re.sub('<title>.*?</title>','<title>Rettigheim 3D · V0.102 · Kartenlabor 06a</title>',world)
 world=replace_once(world,'</head>',f'''<style>{css}</style><link rel="stylesheet" href="../spiel/world.css">
 <script src="../spiel/board.js"></script><script src="../spiel/view.js"></script><script src="../spiel/hud.js"></script></head>''')
 world=replace_once(world,'<div id="fatal"',f'<div id="mapHud">{hud}<div id="credits">{credits}</div></div><div id="fatal"')
