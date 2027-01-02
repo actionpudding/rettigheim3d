@@ -1,0 +1,36 @@
+/* Right thumb view presets, central street choices clear of the host dock. */
+#mapHud .cam-tools{display:grid;grid-template-columns:repeat(4,44px);gap:2px;padding:3px}
+#mapHud .cam-tools .icon-btn{width:44px;min-width:44px;padding:0}
+#mapHud #egoBtn{grid-column:4;grid-row:1/3;height:100%;border-left:1px solid #827256}
+#mapHud.street .cam-tools{grid-template-columns:repeat(3,44px)}
+#mapHud.street .cam-tools .icon-btn:not(.view-preset){display:none!important}
+#mapHud.street #egoBtn{grid-area:auto}
+#mapHud.street .map-tag,#mapHud.street .brand{display:none}
+#mapHud.street .hud-top{justify-content:flex-end}
+#mapHud.street .map-player{top:8px;bottom:auto;max-width:min(36vw,210px);padding:7px 10px}
+#mapHud.street .map-player #streetSite{color:#f3d9ac}
+#mapHud.street .map-player #streetSite[hidden],#streetStop[hidden]{display:none}
+#streetStatus,#streetRoads{display:flex;align-items:center;position:absolute;gap:6px;bottom:19px}
+#streetStatus{left:calc(8px + var(--inset,0px));border-radius:9px;background:#1a2226f2;border:1px solid #a68e67}
+#streetPoints{font:800 15px system-ui;color:#89edaf;padding:0 10px;line-height:42px}
+#mapHud #streetStop{height:44px;border:0;border-left:1px solid #77674a;color:#f8e6bf;background:none;padding:0 10px;font:650 13px system-ui}
+#streetRoads{left:50%;transform:translateX(-50%);max-width:calc(100% - 330px);overflow-x:auto;pointer-events:auto}
+#streetRoads button{display:flex;align-items:center;justify-content:center;flex-shrink:0;gap:5px;min-width:53px;height:46px;padding:0 9px;border-radius:10px;border:1px solid #7be8a4;background:#123a30f2;color:#deffdf;font:700 14px system-ui}
+#streetRoads button:active{background:#206746}
+#streetRoads span{color:#81ffab;display:inline-block;font:700 23px/1 system-ui}
+#mapHud.street .toast{bottom:79px}
+#mapHud.street .hud-bottom{left:auto;right:8px;justify-content:flex-end}
+#mapHud.street .map-player,#mapHud.street #streetStatus{z-index:4}
+#mapHud.street .panel{z-index:16}
+#mapHud.street:not([style*="--inset: 0px"])[style*="--inset"] #streetRoads{bottom:75px;left:auto;right:8px;transform:none;max-width:55%}
+@media (max-width:680px){
+ #streetRoads{bottom:76px;max-width:97%}
+ #streetStatus{bottom:19px}
+ #mapHud.street .map-player{max-width:42vw}
+ #mapHud .cam-tools{grid-template-columns:repeat(4,44px)}
+ #mapHud.street .toast{bottom:125px}
+}
+@media (max-width:370px){
+ #mapHud #streetStop{padding:0 4px;font-size:12px}
+ #streetPoints{padding:0 6px}
+}
