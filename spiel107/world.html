@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><base href="../kartenlabor06a/"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="icon" href="data:,"><title>Rettigheim 3D · V0.107 · Kartenlabor 06a</title>
+<style>
+:root{color-scheme:dark;--panel:rgba(22,31,29,.92);--line:#b3c5aa32;--ink:#f3f1e7;--muted:#a6b0a3;--accent:#d9b47b}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#1a2420;color:var(--ink);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.panel{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 6px 26px #0005;padding:12px;backdrop-filter:blur(8px)}
+h1{font-size:18px;margin:0 0 3px;letter-spacing:.03em}small,.muted{color:var(--muted);font-size:12px}.accent{color:var(--accent)}
+#status{max-width:330px;font-size:12px;margin:7px 0 0;color:#d7e1d4}
+#stats{display:flex;gap:14px;min-width:145px}#stats strong{display:block;font-size:19px;color:var(--accent)}#stats small{white-space:nowrap}
+.controls{display:flex;align-items:center}
+button,.file{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;background:#313d35;color:var(--ink);border:1px solid #8b9b832c;border-radius:8px;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer;padding:0 12px;touch-action:manipulation}button:active,.file:active{background:#626c54}button:focus-visible,.file:focus-within{outline:2px solid #e6ba73}button:disabled{opacity:.45;cursor:default}.primary{background:#cfaa72;color:#182019;border-color:#e4bd7d}.active{border-color:var(--accent);color:var(--accent)}.icon{font-size:19px;padding:0 10px}
+a{color:inherit;text-underline-offset:2px}
+body{height:100dvh;position:relative}
+canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.top .panel{pointer-events:none}
+#reset{font-size:22px}
+#fatal{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:#18251f;padding:30px;z-index:4}
+#fatal[hidden],#info[hidden]{display:none}
+#dock{
+ position:absolute;bottom:max(5px,env(safe-area-inset-bottom));
+ left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
+ top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;
+ gap:6px;align-items:center;justify-content:flex-end;pointer-events:none;
+}
+#dock>*{flex:none}
+#dock .controls{width:fit-content;max-width:100%;
+ justify-content:center;flex-wrap:wrap;gap:4px;padding:5px}
+#attrib{pointer-events:auto;font-size:10px;text-align:center;line-height:1.45;
+ background:#12211ddd;color:#ecf0e5;padding:2px 7px;border-radius:6px}
+#compass{align-self:flex-end;margin-right:6px;border:1px solid #d5e0d54e;
+ background:#17201bdc;border-radius:50%;width:46px;height:46px;display:grid;place-items:center}
+#needle{color:#d9b47b;font-size:25px;line-height:1;text-align:center}
+#needle span{display:block;font-size:10px}
+#dock #info{overflow:auto;flex:0 1 auto;min-height:0;max-width:min(400px,100%);font-size:13px;
+ background:#16201ef7;z-index:3;overscroll-behavior:contain}
+#info h2{margin:0 0 8px;font-size:16px}
+#info p{margin:7px 0}
+#info button{margin:3px 4px 3px 0}
+#info:not([hidden])+#compass{display:none}
+@media(max-height:500px),(max-width:620px){
+ .panel{padding:9px;backdrop-filter:none}
+ .controls button{padding:0 7px;font-size:13px}
+ h1{font-size:16px}
+ #stats{gap:9px;min-width:auto}
+ #stats strong{font-size:16px}
+ #status{max-width:210px}
+}
+@media(max-width:500px){
+ #dock .controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:328px}
+ .controls button{padding:0 2px}
+ .top{gap:4px;left:8px;right:8px}
+ #stats small{font-size:10px}
+}
+@media(max-width:350px){.controls button{font-size:12px}h1{font-size:14px}#stats{gap:5px}}
+</style><style>
+:root{color-scheme:dark;--bg:#151d21;--panel:rgba(23,31,34,.91);--text:#f0ede2;--muted:#a9b5b4;--accent:#a9d8a1;--gold:#e5bc7b;--line:rgba(212,224,220,.16);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body,#app{width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg);overscroll-behavior:none}
+body{position:fixed;inset:0;touch-action:none}
+button{color:inherit;font:inherit;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .16s,border-color .16s,opacity .16s}
+button:hover{background:#37464b;border-color:#63716c}button:active{background:#465b58;transform:translateY(1px)}button:disabled{opacity:.42;cursor:default}button:focus-visible{outline:2px solid #e6bd77;outline-offset:3px}
+#world{display:block;width:100%;height:100%;outline:0;touch-action:none;position:absolute;inset:0}
+#fieldLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.field{pointer-events:none;position:absolute;left:0;top:0;width:44px;height:44px;background:transparent;border:0;padding:0;display:grid;place-items:center;will-change:transform;z-index:1}
+.field:hover{background:transparent;border:0}.field:active{background:transparent}
+.field span{display:grid;place-items:center;min-width:28px;height:26px;padding:0 4px;border:1.5px solid #c5d0b1;border-radius:50%;background:#293239e8;color:#f3f5e5;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 2px 6px #0007;transition:opacity .15s,background .15s}
+.field.reachable span{background:#315c45;color:#e3f9cb;border-color:#a6e2a2}
+.field.unreachable span{opacity:.53;border-color:#809084;background:#253339}
+.field.current span{background:#e2c47d;color:#292b21;border:2px solid #fff3bb;box-shadow:0 0 0 4px #f8c56d40,0 2px 7px #0009}
+.field:hover span,.field:focus-visible span{background:#e6dca5;color:#182521}
+.hud-top,.hud-bottom{position:absolute;left:max(19px,env(safe-area-inset-left));right:max(19px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;pointer-events:none;z-index:3;gap:12px}
+.hud-top{top:max(17px,env(safe-area-inset-top))}.hud-bottom{bottom:max(15px,env(safe-area-inset-bottom))}
+.brand,.top-tools,.player-panel,.cam-tools,.test-tools{display:flex;align-items:center;gap:8px;pointer-events:auto}
+.brand{gap:10px;text-shadow:0 2px 10px #0009}.brandmark{width:46px;height:46px;display:grid;place-items:center;border:1px solid #ad8d58;border-radius:8px;background:#1f2728;box-shadow:inset 0 0 0 3px #1f2728,inset 0 0 0 4px #705f42}
+.brandmark span{font-family:Georgia,serif;font-weight:700;font-size:34px;color:#dfc489}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:26px;letter-spacing:1.8px;line-height:1;margin:0;color:#e8e4d7}
+h1 span{font-size:.77em;color:var(--gold);margin-left:7px;letter-spacing:1px}
+.brand p{font-size:10px;margin:6px 0 0;color:#b5bbb4;letter-spacing:2px;font-weight:650}.dot{display:inline-block;width:3px;height:3px;background:#c4aa7a;border-radius:50%;margin:0 4px 2px}
+.time-chip,.metric,.test-btn,.player-panel,.cam-tools{border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 7px 24px #0003}
+.time-chip{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 12px;text-align:left}.timeicon{font-size:22px;color:var(--gold)}.time-chip b{font-size:17px;font-variant-numeric:tabular-nums;line-height:1.1;display:block}.time-chip small{display:block;color:var(--muted);font-size:10px}.time-chip i{font-style:normal;color:var(--muted)}
+.metric{display:flex;align-items:center;gap:5px;height:48px;padding:0 11px}.metric b{font-size:21px;font-variant-numeric:tabular-nums}.metric small{font-size:10px;color:var(--muted);font-weight:700}.fps-dot{height:7px;width:7px;border-radius:50%;background:#98d89a;box-shadow:0 0 8px #98d89a77}.fps-dot.bad{background:#ff986a}.fps-dot.ok{background:#d6d28a}
+.icon-btn{height:46px;min-width:46px;display:grid;place-items:center;font-size:25px;line-height:1}.settings-toggle{font-size:22px}
+.map-tag{position:absolute;left:max(20px,env(safe-area-inset-left));top:83px;display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:1.2px;font-weight:700;color:#bec8bf;pointer-events:none;text-shadow:0 2px 8px #000a}.pulse{width:7px;height:7px;background:#d1b877;box-shadow:0 0 8px #e0b26c;display:inline-block;border-radius:50%}.tag-divider{width:1px;height:12px;background:#7d8a81}
+.side-legend{position:absolute;left:max(21px,env(safe-area-inset-left));top:113px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:#d0d6ce;pointer-events:none;text-shadow:0 2px 7px #000}.side-legend span{display:flex;align-items:center;gap:7px}.legend-dot{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid #eee6}.legend-dot.player{background:#46b9ca}.legend-dot.npc{background:#d6b66e}.legend-dot.zombie{background:#c66c54}
+.player-panel{min-height:65px;padding:7px;gap:10px}.pawn-icon{width:43px;height:43px;display:grid;place-items:center;border-radius:9px;background:#234349;border:1px solid #64b7ba;color:#89e1da;font-size:29px}.player-details{display:flex;flex-direction:column;min-width:120px;gap:1px}.player-details small{color:#8faaa9;font-size:9px;letter-spacing:1.3px;font-weight:700}.player-details b{font-size:17px;line-height:1.1}.player-details span{font-size:11px;color:#bdd2b7;white-space:nowrap}.roll-btn{min-height:48px;display:flex;align-items:center;gap:5px;padding:5px 9px;background:#a0c492;color:#15291e;border:1px solid #d2e7b5;box-shadow:inset 0 1px 0 #f0ffe966}.roll-btn:hover{color:#14271c;background:#c0dfa9}.roll-btn b{display:block;font-size:17px;line-height:1.05}.roll-btn small{font-size:10px;font-weight:650}.dice-icon{font-size:29px}
+.cam-tools{padding:5px;gap:3px}.cam-tools .icon-btn{background:transparent;border-color:transparent}.cam-tools .icon-btn:hover{background:#3a4b4d;border-color:#60716c}.focus-btn{color:#9ed4b0}.overview-btn{font-size:19px}
+.test-tools{gap:6px}.test-btn{height:56px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;font-weight:650;text-align:left}.test-btn small{display:block;color:var(--muted);font-size:10px;font-weight:500;line-height:1.1;margin-top:3px}.test-btn.active{background:#56472e;border-color:#d6b66c;color:#ffe0a2}.test-icon{font-size:22px;color:#d9c386}
+.toast{position:absolute;bottom:94px;left:50%;transform:translateX(-50%);z-index:4;border:1px solid var(--line);background:#263438e8;color:#f4efdf;padding:9px 14px;border-radius:8px;font-size:12px;max-width:85vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}.toast.visible{opacity:1}
+.panel{position:absolute;max-height:calc(100% - 85px);overflow:auto;touch-action:pan-y;overscroll-behavior:contain;right:max(19px,env(safe-area-inset-right));top:max(75px,calc(env(safe-area-inset-top) + 60px));z-index:10;width:min(385px,calc(100vw - 40px));background:#202a2eeb;border:1px solid #526260;border-radius:14px;padding:15px;box-shadow:0 15px 50px #0008;backdrop-filter:blur(12px)}[hidden]{display:none!important}.panel-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px}.panel h2{margin:0;font:700 20px Georgia,serif}.panel h3{margin:10px 0 8px;font-size:13px;color:#d4cbac}.panel p{font-size:13px;line-height:1.45;color:#c5cfca;margin:8px 0}.panel section{padding:8px 0;border-top:1px solid var(--line)}.panel-header .icon-btn{height:44px;width:44px}
+.segment{display:flex;gap:5px}.segment button{flex:1;padding:8px 4px;min-height:44px;font-size:12px;white-space:nowrap}.segment button.active{border-color:#b6d8a7;background:#355846;color:#edffd6}.toggles{display:grid;gap:6px}.toggles label{display:flex;align-items:center;gap:9px;min-height:34px;font-size:13px}.toggles input{accent-color:#91ca91;width:20px;height:20px}
+.secondary-btn{padding:10px 12px;min-height:44px;font-size:13px}.panel-footer{display:flex;gap:6px;flex-wrap:wrap}.panel a{color:#c6dfae;font-size:13px}.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat-grid>div{background:#121c20;border-radius:8px;padding:11px;border:1px solid var(--line)}.stat-grid small{display:block;font-size:11px;color:#a6bcb5}.stat-grid strong{font-size:23px;color:#c6e8aa;font-variant-numeric:tabular-nums;line-height:1.4}.stat-grid>div:last-child strong{font-size:16px}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#172126;color:#d7c6a6;z-index:100;gap:13px}.load-emblem{font:700 64px Georgia,serif;border:2px solid #a68a58;border-radius:12px;width:90px;height:90px;display:grid;place-items:center}.loading h2{font:700 26px Georgia,serif;letter-spacing:3px;margin:0}.loading h2 span{color:#e5b775}.loading p{margin:0;font-size:13px;max-width:85vw;text-align:center}.load-line{width:120px;height:3px;background:#54665a;border-radius:4px;overflow:hidden}.load-line:after{content:"";display:block;width:60px;height:3px;background:#e8ca85;animation:load 1s infinite alternate ease-in-out}@keyframes load{from{transform:translateX(-60px)}to{transform:translateX(120px)}}.portrait-hint{display:none}
+@media (max-width:900px),(max-height:480px){
+ .hud-top,.hud-bottom{left:max(9px,env(safe-area-inset-left));right:max(9px,env(safe-area-inset-right));gap:5px}
+ .hud-top{top:max(7px,env(safe-area-inset-top))}.hud-bottom{bottom:max(7px,env(safe-area-inset-bottom))}
+ .brand{gap:7px}.brandmark{height:36px;width:36px}.brandmark span{font-size:26px}h1{font-size:20px;letter-spacing:1.2px}.brand p{font-size:8px;letter-spacing:1.2px;margin-top:4px}
+ .top-tools{gap:5px}.time-chip{padding:4px 7px;min-height:44px}.time-chip b{font-size:15px}.time-chip small{font-size:9px}.timeicon{font-size:18px}.metric{height:44px;padding:0 8px}.metric b{font-size:17px}
+ .icon-btn{height:44px;min-width:44px;font-size:22px}.map-tag{left:max(11px,env(safe-area-inset-left));top:60px;font-size:8px;gap:5px}.side-legend{left:max(11px,env(safe-area-inset-left));top:78px;font-size:10px;gap:5px}
+ .player-panel{min-height:54px;padding:4px;gap:5px}.pawn-icon{width:32px;height:39px;font-size:25px}.player-details{min-width:100px;gap:1px}.player-details small{font-size:8px;letter-spacing:.7px}.player-details b{font-size:14px}.player-details span{font-size:9px}.roll-btn{min-height:44px;padding:4px 6px;gap:4px}.roll-btn b{font-size:14px}.roll-btn small{font-size:9px}.dice-icon{font-size:22px}
+ .cam-tools{padding:3px;gap:1px}.cam-tools .icon-btn{min-width:44px;height:44px}.test-tools{gap:4px}.test-btn{height:50px;padding:0 6px;gap:4px;font-size:11px}.test-btn small{font-size:9px}.test-icon{font-size:18px}.toast{bottom:69px}.panel{top:56px;right:max(9px,env(safe-area-inset-right));max-height:calc(100% - 66px);padding:11px;width:min(350px,calc(100vw - 24px))}
+}
+@media(max-width:735px) and (orientation:landscape){.cam-tools{gap:0}.cam-tools .icon-btn{min-width:44px}.cam-tools .overview-btn{display:none}.test-tools .test-btn{width:44px;justify-content:center;padding:0}.test-btn>span:nth-child(2){display:none}.player-details{min-width:86px}.pawn-icon{display:none}}
+@media(orientation:portrait){.hud-bottom{flex-wrap:wrap;justify-content:center}.hud-top{gap:4px}.brandmark{display:none}.brand h1{font-size:18px}.brand p{font-size:7px}.time-chip{min-height:44px}.side-legend,.map-tag{display:none}.toast{bottom:125px}.portrait-hint{position:absolute;inset:0;background:#162025eb;z-index:90;display:flex;flex-direction:column;gap:15px;align-items:center;justify-content:center;padding:20px;text-align:center;color:#e4d4ab}.portrait-hint b{font-size:22px}.portrait-hint span{font-size:14px;color:#c5ceca}.portrait-hint button{min-height:44px;padding:11px 20px}.portrait-hint.dismissed{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:0s!important}}
+
+@supports(height:100dvh){body,#app{height:100dvh}}
+@media (max-width:900px),(max-height:480px){.field span{min-width:25px;height:24px;padding:0 3px;font-size:10px}.toast{left:max(9px,env(safe-area-inset-left));bottom:66px;transform:none;max-width:210px;text-align:left}}
+.field.site:not(.current):not(.reachable) span{border-color:#b89e68;opacity:.86;color:#ead6a9;background:#3a382e}
+.site-picker{display:flex;gap:7px;align-items:center}.site-picker select{flex:1;min-width:0;max-width:100%;height:44px;background:#172328;color:#f0ede2;border:1px solid #536560;border-radius:8px;font:inherit;font-size:13px;padding:5px 8px;touch-action:manipulation}.site-picker button{white-space:nowrap}
+@media(max-width:735px) and (orientation:landscape){.cam-tools .overview-btn{display:grid}.map-tag{max-width:55vw}.player-details{min-width:80px}.hud-bottom{gap:4px}}
+/* The embedded renderer fills the original board area. Game controls belong to the V1.066 host. */
+.hud-top{left:7px;right:7px;top:6px;gap:4px}.brand h1{font-size:clamp(13px,3vw,20px);letter-spacing:.5px}.brand p{margin-top:3px;font-size:8px;letter-spacing:1px}.brand h1 span{margin-left:3px}.map-tag{left:9px;top:48px;font-size:8px}.hud-bottom{left:6px;right:6px;bottom:5px;justify-content:center}.cam-tools{padding:2px;gap:1px}.cam-tools .icon-btn{height:44px;min-width:44px}.cam-tools .overview-btn{display:grid!important}.top-tools{gap:4px}.time-chip{height:40px;min-height:40px;padding:4px 6px}.metric{height:40px;padding:0 6px}.metric b{font-size:16px}.metric small{font-size:9px}.settings-toggle{min-width:44px;height:44px}.map-player{position:absolute;left:8px;bottom:58px;max-width:70%;background:#213035e8;color:#f4ead4;border:1px solid #53635d;border-radius:7px;padding:5px 9px;z-index:3;pointer-events:none;display:flex;flex-direction:column;gap:2px;font-size:11px;box-shadow:0 3px 12px #0005}.map-player b{font-size:12px}.map-player span{color:#b4d7ae}.toast{bottom:111px;z-index:5;left:8px;transform:none;max-width:70%;text-align:left}.portrait-hint{display:none!important}.panel{top:54px;right:7px;max-height:calc(100% - 61px);width:min(350px,calc(100% - 14px));padding:10px}.panel h2{font-size:19px}.panel p{font-size:12px}.panel section{padding:5px 0}.panel h3{margin:6px 0}.site-picker select{font-size:13px}.loading h2{font-size:23px}.loading .load-emblem{width:55px;height:55px;font-size:44px}.map-tag{pointer-events:none}.field:not(.current):not(.reachable):not(.unreachable) span{opacity:.82}.field.unreachable span{opacity:.46}.field.site:not(.current):not(.reachable).unreachable span{opacity:.57}
+@media(max-width:500px){.brand h1{font-size:15px}.brand p{display:none}.time-chip{height:36px;min-height:36px}.metric{height:36px}.time-chip small{display:none}.time-icon{font-size:17px}.map-tag{top:46px}.map-player{max-width:calc(100% - 16px)}.cam-tools{gap:0}.cam-tools .icon-btn{min-width:44px}.top-tools{gap:3px}}
+/* Dynamic story markers reflect the original field state, never change rules. */
+.field[data-kind="event"]:not(.current):not(.reachable):not(.unreachable) span{border-color:#e4ad55;color:#f4d18c;background:#3e3426}
+.field[data-kind="event"]:not(.unreachable) span::after{content:"!";font-size:9px;font-weight:900;position:absolute;top:3px;right:4px;color:#f1bd72}
+.field[data-kind="building"]:not(.current):not(.reachable):not(.unreachable) span{border-color:#81b7ab;color:#d0ede5;background:#2e4140}
+.field[data-kind="exit"]:not(.current):not(.reachable):not(.unreachable) span{border-color:#ccb4ed;color:#f1dfff;background:#4b3b58;box-shadow:0 0 6px #b19ad5aa}
+.field[data-kind="exit"]:not(.unreachable) span::after{content:"⚑";font-size:10px;font-weight:900;position:absolute;top:1px;right:2px;color:#e4caff}
+.field[data-kind="used"]:not(.current):not(.reachable) span{opacity:.55;border-color:#96999b}
+.field.npc-field:not(.unreachable) span{box-shadow:0 0 0 2px #e4ba6670,0 0 10px #e4ba6699}
+.field.loot-field:not(.unreachable) span::before{content:"•";color:#d1df99;position:absolute;top:2px;left:5px}
+.npc-name{position:absolute;top:0;left:0;display:none;pointer-events:none;color:#f8edd3;background:#213030df;border:1px solid #c5a975;border-radius:4px;padding:2px 4px;font:700 10px system-ui;white-space:nowrap;z-index:2;will-change:transform;box-shadow:0 1px 5px #0008}
+.map-player #companions{font-size:10px;color:#e0c999;line-height:1.2;max-width:230px}
+
+/* V0.008: clear type rings, green movement centers; no parchment. */
+:root{--bg:#181a1b;--panel:rgba(30,32,34,.97);--text:#eee8db;--muted:#b8b2a7;--accent:#c4a06c;--gold:#d8b580;--line:#625747}
+.brand h1,.panel h2{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px}
+.brand h1{font-weight:750}.panel,.map-player{background:#242628ed;border-color:#6b5b46;color:#f1e8d8}
+.map-player{padding:5px 8px;bottom:57px}.map-player span{color:#d1c5ae}.cam-tools{background:#222426f2;border-color:#5f5343;border-radius:7px}
+.cam-tools .view-preset{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-width:44px;width:50px;min-height:44px;font:700 8px system-ui;color:#d9bd92;letter-spacing:.6px}
+.cam-tools .view-preset svg{width:21px;height:21px;stroke:currentColor;fill:none}
+.cam-tools .view-preset.active{background:#514334;border:1px solid #c4a06c;color:#f4d8a8}
+#cameraMode{color:#d9bd92}
+.field[data-kind] span{position:relative;background:#303234ec;color:#eee8db;opacity:.95;border:1.5px solid var(--field-type,#a1a5a3);font-size:10px;text-shadow:none}
+.field[data-kind].unreachable span{opacity:.60;color:#b5b4ab;background:#282b2cec;border-color:var(--field-type,#a1a5a3)}
+.field[data-kind].reachable span{opacity:1;background:#285e3d;color:#eef8df;border:2px solid var(--field-type,#a1a5a3);box-shadow:0 0 0 1px #91e4a0,0 1px 5px #0009}
+.field[data-kind].current span{opacity:1;background:#e0bb76;color:#191b1d;border:2px solid #fff0c8;box-shadow:0 0 0 3px #d4ae704d,0 2px 6px #0008}
+.field[data-kind="event"] span::after,.field[data-kind="exit"] span::after{top:-3px;right:-3px;font-size:9px;min-width:11px;height:11px;display:grid;place-items:center;border-radius:50%;background:#272523;line-height:1}
+.field.npc-field span{border-color:#e4ba66}
+.field-legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;font-size:11px}
+.field-legend span{display:flex;align-items:center;gap:6px}.field-legend i{width:11px;height:11px;border:2px solid var(--c);border-radius:50%;background:#303234;display:inline-block}
+@media(max-width:500px){.cam-tools .view-preset{width:44px}.cam-tools .icon-btn{min-width:36px}.cam-tools .view-preset{min-width:44px}}
+.camera-mode{position:absolute;right:9px;top:51px;font-size:10px;font-weight:650;pointer-events:none;text-shadow:0 2px 6px #000}
+.field-legend h3{grid-column:1/-1}.field-legend div{display:flex;align-items:center;gap:6px}.field-legend i{border-color:var(--sw)}
+.cam-tools .view-preset.selected{background:#514334;border:1px solid #c4a06c;color:#f4d8a8}
+.field[data-kind="event"] span::after,.field[data-kind="exit"] span::after,.field[data-kind="event"]:not(.unreachable) span::after,.field[data-kind="exit"]:not(.unreachable) span::after{content:none}
+@media(min-width:560px) and (orientation:landscape){
+ .hud-bottom{left:auto;right:8px;bottom:8px;justify-content:flex-end}
+ .cam-tools{display:grid;grid-template-columns:repeat(3,44px);gap:2px;padding:3px}
+ .cam-tools .icon-btn,.cam-tools .view-preset{width:44px;min-width:44px;height:44px;padding:0}
+ .map-player{top:72px;bottom:auto;left:8px;max-width:128px}
+ .map-player span{white-space:normal}
+ .toast{bottom:8px;left:8px;max-width:128px}
+}
+
+</style><link rel="stylesheet" href="../spiel/world.css">
+<script src="../spiel107/board.js"></script><script src="../spiel107/renderer/models.js"></script><link rel="stylesheet" href="../spiel107/renderer/street.css">
+<script src="../spiel107/geo/sightlines.js"></script><script src="../spiel107/renderer/streetCamera.js"></script><script src="../spiel107/renderer/streetLayer.js"></script><script src="../spiel107/renderer/view.js"></script><script src="../spiel107/renderer/hud.js"></script></head>
+<body>
+<canvas id="world" aria-label="Interaktive dreidimensionale Karte von Rettigheim"></canvas>
+<header class="top">
+<div class="panel"><h1>RETTIGHEIM <span class="accent">3D</span></h1><small>Kartenlabor · 06a</small><p id="status" role="status">3D-Welt wird aufgebaut …</p></div>
+<div class="panel" id="stats"><div><strong id="bCount">0</strong><small>Gebäude</small></div><div><strong id="rCount">0</strong><small>Wege</small></div><div><strong id="fps">–</strong><small>FPS</small></div></div>
+</header>
+<div id="dock">
+<section class="panel" id="info" hidden><h2>Kartendaten</h2>
+<p id="source"></p>
+<p>LoD2 · Wände und Dächer aus CityGML. DGM1 · 8-m-Mittelwerte. Fassaden, Fenster, Türen, Turmuhr, Farben und Materialien sind geschätzt und nicht amtlich. In der Ebenenansicht werden Gebäude auf Null verschoben.</p>
+<p>Straßenachsen und Landnutzung aus OpenStreetMap. Gärten, Höfe, Einfahrten, Vegetation, Gehwege und Laternen sind teilweise oder vollständig geschätzt. Keine Flurstücksgrenzen. Ein Finger verschiebt die Karte. Zwei Finger zoomen und drehen. Beide Finger parallel nach oben oder unten bewegen, um die Ansicht zu neigen. Doppeltippen zoomt zum Ziel. ↺ stellt die Startansicht wieder her.</p>
+<button id="church">St. Nikolaus</button> <button id="low">Sparmodus: aus</button> <a href="README.md">Quellen und Bearbeitung</a>
+</section>
+<div id="compass" aria-hidden="true"><div id="needle">▲<span>N</span></div></div>
+<div class="panel controls">
+<button id="iso" class="active" aria-label="Isometrische Ansicht">3D</button><button id="top">Karte</button>
+<button id="reset" title="Startansicht" aria-label="Kamera zurücksetzen">↺</button><button id="plus" class="icon" aria-label="Heranzoomen">+</button><button id="minus" class="icon" aria-label="Herauszoomen">−</button>
+<button id="relief" class="active" aria-label="Geländerelief umschalten">Relief</button><button id="clock" aria-label="Tag Nacht wechseln">☀ Tag</button>
+<button id="details" aria-expanded="false">Daten</button>
+</div>
+
+
+<div id="attrib">Datenquelle: LGL, <a href="https://www.lgl-bw.de/">www.lgl-bw.de</a>, <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a> (geändert) · <a href="https://www.openstreetmap.org/copyright">© OSM-Mitwirkende · ODbL</a></div>
+</div>
+<div id="mapHud"><header class="hud-top"><div class="brand"><div><h1>RETTIGHEIM<span>3D</span></h1><p>V0.107</p></div></div><div class="top-tools"><button id="timeButton" class="time-chip" aria-label="Spielzeit"><span id="timeIcon" class="timeicon">☀</span><span><b id="timeLabel">06:00</b><small id="timeName">Morgen</small></span></button><div class="metric" aria-label="Bildrate"><span class="fps-dot"></span><b id="mapFps">–</b><small>FPS</small></div><button class="icon-btn settings-toggle" id="settingsBtn" aria-label="3D-Karteneinstellungen" title="3D-Karteneinstellungen">⚙</button></div></header>
+<div id="mapTag" class="map-tag"><span class="pulse"></span><span id="mapText">RETTIGHEIM</span><span class="tag-divider"></span><span>RUNDE 1</span></div>
+<div id="cameraMode" class="camera-mode" aria-live="polite">Draufsicht</div><div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div class="map-player"><b id="playerPlace">Feld 000</b><span id="streetSite" hidden></span><span id="moveStatus">Karte wird geladen</span><small id="companions" hidden></small></div>
+<div class="hud-bottom"><nav class="cam-tools" aria-label="Kamerasteuerung"><button class="icon-btn" id="rotLeft" title="Kamera links drehen" aria-label="Kamera links drehen">↶</button><button class="icon-btn" id="zoomOut" title="Herauszoomen" aria-label="Herauszoomen">−</button><button class="icon-btn view-preset" id="focusBtn" title="Isometrische Ansicht" aria-label="Isometrische Ansicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3 21 8v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9"/></svg><span>ISO</span></button><button class="icon-btn" id="zoomIn" title="Hineinzoomen" aria-label="Hineinzoomen">+</button><button class="icon-btn" id="rotRight" title="Kamera rechts drehen" aria-label="Kamera rechts drehen">↷</button><button class="icon-btn view-preset overview-btn" id="overviewBtn" title="Draufsicht – gesamte Karte" aria-label="Draufsicht – gesamte Karte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M3 12h18"/></svg><span>OBEN</span></button><button type="button" class="icon-btn view-preset" id="egoBtn" title="Ego-Perspektive" aria-label="Ego-Perspektive"><svg viewBox="0 0 24 24" stroke-width="1.7"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.6"/></svg><span>EGO</span></button></nav></div>
+<div id="streetPanel" hidden>
+ <div id="streetStatus"><output id="streetPoints"></output><button type="button" id="streetStop" title="Bewegung hier beenden">Anhalten</button></div>
+ <div id="streetRoads" role="group" aria-label="Nächste Straßenabschnitte"></div>
+</div>
+<aside id="settings" class="panel" hidden><div class="panel-header"><h2>3D-Karte</h2><button class="icon-btn" id="closeSettings" aria-label="Schließen">×</button></div><section><h3>Grafikqualität</h3><div class="segment" id="qualityOptions"><button data-quality="auto">Auto</button><button data-quality="low">Sparsam</button><button data-quality="standard">Standard</button><button data-quality="high">Hoch</button></div><p id="resolution">Auflösung: –</p></section><section class="toggles"><label id="clayOption" hidden><input type="checkbox" id="clay"> Weißmodell</label><label><input id="followToggle" type="checkbox" checked> Automatischer Perspektivwechsel</label></section><section class="toggles"><h3>Kartendarstellung</h3><label><input id="labelsToggle" type="checkbox" checked> Feldnummern anzeigen</label><label><input id="namesToggle" type="checkbox" checked> Gebäudenamen anzeigen</label></section><section class="field-legend"><h3>Spielfelder</h3><div><i style="--sw:#95a0a5"></i>Lauffeld</div><div><i style="--sw:#5baea5"></i>Gebäude</div><div><i style="--sw:#e7ad55"></i>Ereignis</div><div><i style="--sw:#e5c570"></i>NPC</div><div><i style="--sw:#b191df"></i>Fluchtpunkt</div><div><i style="--sw:#79d98a"></i>Erreichbar</div></section><section><h3>Orte auf der Karte</h3><div class="site-picker"><select id="siteList" aria-label="Ort auf der Karte auswählen"></select><button id="siteGo" class="secondary-btn">Zeigen</button></div></section><section><button id="measureBtn" class="secondary-btn" aria-label="60 Sekunden FPS messen"><b id="measureLabel">60 s</b> Performance</button></section><div class="panel-footer"><button id="aboutBtn" class="secondary-btn">Technik & Quellen</button></div></aside>
+<aside id="results" class="panel" hidden><div class="panel-header"><h2>Performance-Test</h2><button class="icon-btn" id="closeResults" aria-label="Schließen">×</button></div><p id="reportMode">Messung abgeschlossen</p><div class="stat-grid"><div><small>Ø FPS</small><strong id="reportAvg">–</strong></div><div><small>Niedrigste 1-s-FPS</small><strong id="reportLow">–</strong></div><div><small>95 % Framezeit</small><strong id="reportP95">–</strong></div><div><small>Auflösung</small><strong id="reportRes">–</strong></div></div><p id="reportDetails"></p><button id="copyReport" class="secondary-btn">Messwerte kopieren</button></aside>
+<aside id="about" class="panel" hidden><div class="panel-header"><h2>Technik & Quellen</h2><button class="icon-btn" id="closeAbout" aria-label="Schließen">×</button></div><p>V0.107 · Kartenlabor 06a · 1.606 Gebäude · 679 Felder · 717 Verbindungen</p>
+<p>LoD2 und DGM1 vom LGL. Mauer, Ruinen und Schutt sind fiktiv. Fassaden und Vegetation sind teilweise geschätzt. Die Spielorte entsprechen nicht unbedingt heutigen Adressen.</p>
+<a target="_blank" rel="noopener" href="../spiel107/README.md">Dokumentation und Quellen</a></aside><div id="credits"><a href="https://www.lgl-bw.de/">LGL</a>, <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a> (geändert) · <a href="https://www.openstreetmap.org/copyright">© OSM-Mitwirkende · ODbL</a></div></div><div id="fatal" hidden><div><h2>3D-Karte nicht verfügbar</h2><p id="fatalText"></p><a href="../">Zum bisherigen Spiel</a></div></div>
+<script src="../spiel/zone/region.js"></script><script src="../spiel107/renderer/perimeter.js"></script><script src="../spiel107/renderer/environment.js"></script><script src="camera.js"></script><script src="../babylon.js"></script>
+<script src="../spiel107/renderer/plinth.js"></script><script src="../spiel107/renderer/architecture.js"></script><script src="../spiel107/renderer/sky.js"></script><script src="../spiel107/renderer/lighting.js"></script><script src="../spiel107/renderer/world.js"></script></body></html>

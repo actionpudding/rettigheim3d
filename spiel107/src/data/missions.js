@@ -1,0 +1,258 @@
+Catalog.define("search.search", () => ({
+  67: {
+    npc: "Alex",
+    items: ["Werkzeugkasten"],
+    label: "Gezielt nach Werkzeug suchen",
+    attr: 2,
+    target: 12,
+  },
+  107: {
+    npc: "Alex",
+    items: ["Benzinkanister"],
+    label: "Gezielt nach Benzin suchen",
+    attr: 2,
+    target: 12,
+  },
+  20: {
+    npc: "Jana",
+    items: ["Lebensmittel", "Schokolade"],
+    label: "Gezielt nach Proviant suchen",
+    attr: 1,
+    target: 12,
+  },
+  92: {
+    npc: "Jana",
+    items: ["Schokolade", "Lebensmittel"],
+    label: "Gezielt nach Proviant suchen",
+    attr: 2,
+    target: 12,
+  },
+}));
+Catalog.define("contacts.side938", () => ({
+  Alex: [
+    "Ohne Jana fahre ich nicht",
+    "Alex braucht Werkzeug für die Diagnose. Zeige ihm den Werkzeugkasten; du behältst ihn für die eigentliche Reparatur.",
+    "Werkzeugkasten",
+    2,
+    "Alex: Die Diagnose steht. Werkzeug und Benzin brauchen wir am Auto.",
+    "trust",
+  ],
+  Jana: [
+    "Proviant für zwei",
+    "Jana hat Hunger, will aber auch etwas für Alex aufheben. Bring ihr Schokolade oder Lebensmittel.",
+    "Lebensmittel",
+    4,
+    "Jana: Danke! Jetzt traue ich mich, Alex zu suchen.",
+    "energy",
+  ],
+  Adam: [
+    "Ein Geschäft ohne Gewinn",
+    "Vanessa braucht medizinische Vorräte. Adam soll erstmals etwas ohne Gewinn organisieren. Gib ihm einen Verband oder Verbandskasten.",
+    "Verband",
+    4,
+    "Adam: Vanessa hat recht. Ab jetzt bessere Preise für euch.",
+    "trade",
+  ],
+  Vanessa: [
+    "Niemand bleibt zurück",
+    "Hinter einer verklemmten Tür ruft jemand um Hilfe. Vanessa hält die Tür, während du den Eingeschlossenen herausziehst.",
+    "",
+    0,
+    "Vanessa: Der Verletzte ist in Sicherheit. Ich versorge jetzt eure Wunden.",
+    "heal",
+  ],
+  Krissi: [
+    "Ein Lebenszeichen",
+    "Krissi hat Angst um Jürgen. Hilf ihr, eine ruhige Sprachnachricht aufzunehmen, damit er nicht weiter nach ihr sucht.",
+    "",
+    4,
+    "Krissi: Er hat geantwortet! Hier, einen Verband habe ich noch.",
+    "loot",
+  ],
+  Jürgen: [
+    "Der letzte Umweg",
+    "Jürgen will einen Waldweg erkunden. Hilf ihm, die Strecke zu prüfen, bevor er Krissi abholt.",
+    "",
+    3,
+    "Jürgen: Die Strecke ist frei. Jetzt fehlt nur noch Krissi.",
+    "trust",
+  ],
+}));
+Catalog.define("contacts.adventures997", () => ({
+  Vanessa: [
+    [
+      "Hinter der Tür ruft jemand. Vanessa stemmt sich gegen den Rahmen.",
+      "Tür mit Kraft öffnen",
+      0,
+      12,
+      "Nach einem Hebel suchen",
+      2,
+      12,
+    ],
+    [
+      "Der Verletzte sitzt unter einem Regal fest.",
+      "Regal anheben",
+      0,
+      14,
+      "Verletzten vorsichtig herausziehen",
+      1,
+      12,
+    ],
+    [
+      "Draußen werden Stimmen laut. Ihr müsst den Verletzten in Sicherheit bringen.",
+      "Zum sicheren Haus tragen",
+      3,
+      12,
+      "Vanessa den Weg freihalten",
+      1,
+      13,
+    ],
+  ],
+  Jürgen: [
+    [
+      "Der Waldweg ist voller Äste. Jürgen will keine Sackgasse riskieren.",
+      "Über das Hindernis steigen",
+      1,
+      12,
+      "Einen Umweg erkunden",
+      2,
+      12,
+    ],
+    [
+      "An einer Weggabelung sind frische Spuren.",
+      "Spuren untersuchen",
+      2,
+      13,
+      "Mit Jürgen den Seitenweg ablaufen",
+      3,
+      13,
+    ],
+    [
+      "Die letzte Steigung führt zu einem freien Weg.",
+      "Bis zum Aussichtspunkt laufen",
+      3,
+      14,
+      "Einen sicheren Rückweg markieren",
+      2,
+      13,
+    ],
+  ],
+}));
+Catalog.define("side.chains", () => [
+  {
+    name: "Das vergessene Versteck",
+    start: 586,
+    target: 525,
+    intro:
+      "Im Kinderwagen steckt ein Rucksack. Auf einem Zettel steht eine Handynummer und der Name Mia.",
+    ask: "Nummer anschreiben",
+    msg: "Hier ist Mias Mutter. Mia versteckt sich in einem Hinterhof. Bitte sieh bei Feld 525 nach.",
+    scene:
+      "Hinter dem Gartentisch hörst du ein leises Schluchzen. Mia traut sich nicht aus ihrem Versteck.",
+    action: "Den Kater beruhigen",
+    attr: 4,
+    win: "Mia fasst Vertrauen. Ihre Mutter holt sie am Gartentor ab und bedankt sich mit einem Verband.",
+    fail: "Mia erschrickt. Ihre Mutter antwortet auf deinen Anruf und übernimmt die Suche. Du gehst ohne Belohnung weiter.",
+    loot: "Verband",
+  },
+  {
+    name: "Der letzte Funkspruch",
+    start: 440,
+    target: 388,
+    intro:
+      "Der Ruf aus der Ferne wird von einem knisternden Funkgerät übertönt. Jemand nennt eine Telefonnummer.",
+    ask: "Kontakt aufnehmen",
+    msg: "Mein Funkgerät fällt aus. Unter der Straßenlaterne bei Feld 388 liegt meine Notfalltasche. Bitte sichere sie.",
+    scene:
+      "Unter der Laterne liegt eine Tasche zwischen Glassplittern. Das Funkgerät darin knistert noch.",
+    action: "Tasche vorsichtig bergen",
+    attr: 1,
+    win: "Du birgst die Tasche und meldest den Fund. Der Fremde überlässt dir einen Energy-Drink.",
+    fail: "Die Tasche reißt auf. Das Funkgerät fällt zu Boden und verstummt. Du meldest den Verlust.",
+    loot: "Energy-Drink",
+  },
+  {
+    name: "Das geheime Vorratslager",
+    start: 178,
+    target: 582,
+    intro:
+      "Der Zettel am Zaun enthält neben dem Pfeil eine zweite Nachricht: Vorräte für Helfer. Rückfragen per SMS.",
+    ask: "Nach dem Lager fragen",
+    msg: "Unter der Außentreppe bei Feld 582 ist ein Vorrat. Nimm nur, was du brauchst.",
+    scene: "Unter der Treppe liegen zwei verschlossene Behälter. Einer trägt das Zeichen vom Zaun.",
+    action: "Markierten Behälter öffnen",
+    attr: 2,
+    win: "Du findest Medikamente und lässt den zweiten Behälter für andere zurück.",
+    fail: "Der Verschluss klemmt. Du lässt den Vorrat unbeschädigt für den nächsten Helfer.",
+    loot: "Medikamente",
+  },
+  {
+    name: "Der Abschiedsbrief",
+    start: 522,
+    target: 403,
+    intro:
+      "Im Briefkasten liegt ein Umschlag mit der Bitte, ihn zur Bushaltestelle zu bringen. Eine Nummer steht auf der Rückseite.",
+    ask: "Absender kontaktieren",
+    msg: "Meine Schwester wartet vielleicht noch an der Bushaltestelle, Feld 403. Bitte hinterlasse dort den Brief.",
+    scene: "Die Haltestelle ist leer. Unter dem Sitz steckt ein zweiter Brief mit einer Antwort.",
+    action: "Antwort lesen und übermitteln",
+    attr: 2,
+    win: "Die Schwester ist bereits in Sicherheit. Du übermittelst die Nachricht und findest einen hinterlassenen Verband.",
+    fail: "Der Regen hat die Antwort unlesbar gemacht. Du hinterlässt den Brief geschützt unter dem Sitz.",
+    loot: "Verband",
+  },
+  {
+    name: "Der Fremde in der Nacht",
+    start: 301,
+    target: 231,
+    intro:
+      "Der Mann hinter dem Fensterladen nennt dir einen Treffpunkt und bittet um eine Nachricht, falls du helfen willst.",
+    ask: "Treffen vereinbaren",
+    msg: "Ich bin bei dem Bordstein an Feld 231. Komm allein oder mit deiner Gruppe, aber ohne Drohungen.",
+    scene:
+      "Der Fremde sitzt am Bordstein. Er hält einen Verbandskasten fest und fragt, ob du anderen geholfen hast.",
+    action: "Ruhig mit ihm sprechen",
+    attr: 4,
+    win: "Er vertraut dir den Verbandskasten an und macht sich auf den Weg zur Kirche.",
+    fail: "Er bleibt misstrauisch und geht mit seinem Verbandskasten davon. Du lässt ihn ziehen.",
+    loot: "Verbandskasten",
+  },
+]);
+Catalog.define("missions.delivery", (a, f, h, done, steps, ps) => ({
+      Alex: [
+        ["Werkzeugkasten übergeben (Werkstatt 067 / Klines Lagerhaus 074)", a.tools],
+        ["Benzinkanister übergeben", a.fuel],
+        ["Auto repariert", a.ready],
+        ["Janas Mission abgeschlossen", done("Jana")],
+        ["Autoschlüssel erhalten", a.key],
+      ],
+      Jana: [["Lebensmittel oder Schokolade übergeben", done("Jana")]],
+      Adam: [
+        ["Verband übergeben", h.bandage],
+        ["Signalrakete beschafft", h.flareFound],
+      ],
+      Vanessa: [
+        ["Eingangstür geöffnet", steps("Vanessa") >= 1 || done("Vanessa")],
+        ["Sanitäter befreit", steps("Vanessa") >= 2 || done("Vanessa")],
+        ["Sanitäter in Sicherheit gebracht", done("Vanessa")],
+      ],
+      Krissi: [
+        ["Jürgen gefunden", ps["Jürgen"]?.phone],
+        ["Sprachnachricht erhalten oder Jürgen wiedergetroffen", done("Krissi")],
+      ],
+      Jürgen: [
+        ["Wanderkarte übergeben", f.map],
+        ["Baum überwunden", steps("Jürgen") >= 1 || done("Jürgen")],
+        ["Abzweigung gefunden", steps("Jürgen") >= 2 || done("Jürgen")],
+        ["Graben überwunden", done("Jürgen")],
+      ],
+    }));
+Catalog.define("missions.tasks", () => ({
+      Jana: "Lebensmittel oder Schokolade zu Jana bringen.",
+      Adam: heli1013().bandage
+        ? "Signalrakete aus dem Gemeindezentrum holen."
+        : "Verband oder Verbandskasten zu Adam bringen.",
+      Vanessa: "Eingeschlossene Person retten.",
+      Krissi: "Jürgen finden und Kontakt herstellen.",
+      Jürgen: "Waldweg erkunden.",
+    }));
